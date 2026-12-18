@@ -1,0 +1,27 @@
+node_modules
+.next
+out
+.env.local
+.env*.local
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+supabase/.temp
+supabase/.branches
+.vercel
+
+# Estado local de la semilla y artefactos de pruebas
+scripts/.seed-state.json
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
+
+# Archivos de seguridad y credenciales
+*.pem
+*.key
+
+# Copias de seguridad
+*.dump
+*.sql.gz
