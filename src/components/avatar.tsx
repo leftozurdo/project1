@@ -2,8 +2,10 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Avatar de una persona: muestra su fotografía (URL firmada) o, si no tiene
- * o no quiere mostrar foto, un monograma elegante con las iniciales.
+ * Avatar de una persona. `src` ya llega resuelto por `resolveAvatarUrl`:
+ * fotografía firmada, ilustración elegida de la biblioteca de Raíces o una
+ * ilustración genérica. Solo si no hay ninguna imagen (p. ej. perfil reservado)
+ * se muestra un monograma con las iniciales.
  */
 export function Avatar({
   name,

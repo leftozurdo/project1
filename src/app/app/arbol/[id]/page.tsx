@@ -11,6 +11,7 @@ import {
   Phone,
   Users,
 } from "lucide-react";
+import { resolveMediaUrl } from "@/lib/illustrations";
 import { getFamilyContext, signPaths } from "@/lib/data";
 import { kinshipLabel, parentRoleTag } from "@/lib/genealogy";
 import { Avatar } from "@/components/avatar";
@@ -62,7 +63,7 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
           .limit(6),
         supabase
           .from("album_items")
-          .select("id, title, occurred_on, kind, storage_path, audience")
+          .select("id, title, occurred_on, kind, storage_path, illustration_key, audience")
           .eq("family_id", ctx.family.id)
           .eq("owner_person", person.id)
           .order("created_at", { ascending: false })
@@ -242,14 +243,15 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                 <Link href="/app/album" className="text-[13px] font-medium text-forest hover:underline">Ver álbum</Link>
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {albumItems.map((a) =>
-                  a.storage_path && signed[a.storage_path] ? (
+                {albumItems.map((a) => {
+                  const mediaUrl = resolveMediaUrl(a.illustration_key, a.storage_path ? signed[a.storage_path] : null);
+                  return mediaUrl ? (
                     <Link key={a.id} href="/app/album" className="group relative aspect-square overflow-hidden rounded-2xl bg-sand">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={signed[a.storage_path]} alt={a.title ?? ""} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                      <img src={mediaUrl} alt={a.title ?? ""} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
                     </Link>
-                  ) : null,
-                )}
+                  ) : null;
+                })}
               </div>
             </section>
           )}

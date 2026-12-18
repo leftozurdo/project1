@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { updatePasswordAction, type AuthState } from "@/app/(auth)/actions";
 
 const initialState: AuthState = {};
 
-export function ResetForm() {
+export function ResetForm({ email }: { email?: string }) {
   const [state, formAction, pending] = useActionState(updatePasswordAction, initialState);
   return (
     <div className="animate-rise">
@@ -16,6 +17,11 @@ export function ResetForm() {
       <h1 className="mt-3 font-serif text-[2.3rem] leading-[1.05] text-ink">Elige una contraseña nueva</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-stone">
         Elige algo que recuerdes con facilidad y que nadie más utilice.
+        {email ? (
+          <>
+            {" "}La nueva contraseña será para <span className="font-medium text-ink">{email}</span>.
+          </>
+        ) : null}
       </p>
       <form action={formAction} className="mt-7 space-y-4">
         {state.error && (
@@ -33,6 +39,12 @@ export function ResetForm() {
           Guardar contraseña
         </Button>
       </form>
+      <p className="mt-6 text-center text-[13px] leading-relaxed text-stone">
+        Al guardarla se cerrarán las sesiones abiertas en otros dispositivos.{" "}
+        <Link href="/recuperar" className="font-medium text-forest underline-offset-4 hover:underline">
+          ¿No es tu cuenta? Pedir otro enlace
+        </Link>
+      </p>
     </div>
   );
 }

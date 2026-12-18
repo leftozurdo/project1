@@ -9,7 +9,13 @@ import { requestPasswordResetAction, type AuthState } from "@/app/(auth)/actions
 
 const initialState: AuthState = {};
 
-export function ForgotForm() {
+export function ForgotForm({
+  errorBanner,
+  showLocalMailbox,
+}: {
+  errorBanner?: string;
+  showLocalMailbox?: boolean;
+}) {
   const [state, formAction, pending] = useActionState(requestPasswordResetAction, initialState);
   return (
     <div className="animate-rise">
@@ -22,6 +28,11 @@ export function ForgotForm() {
         Dinos tu correo y te enviaremos un enlace para elegir una contraseña nueva.
       </p>
       <form action={formAction} className="mt-7 space-y-5">
+        {errorBanner && !state.error && !state.message && (
+          <p role="alert" className="flex items-start gap-2 rounded-2xl border border-[#e5c9c2] bg-[#fbf1ee] px-4 py-3 text-[13.5px] leading-relaxed text-[#8c463c]">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {errorBanner}
+          </p>
+        )}
         {state.error && (
           <p role="alert" className="flex items-start gap-2 rounded-2xl border border-[#e5c9c2] bg-[#fbf1ee] px-4 py-3 text-[13.5px] text-[#8c463c]">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> {state.error}
@@ -39,6 +50,22 @@ export function ForgotForm() {
           Enviarme el enlace
         </Button>
       </form>
+      {showLocalMailbox && (
+        <div className="mt-6 rounded-2xl border border-dashed border-sage bg-sage-mist/60 px-4 py-3 text-[13px] leading-relaxed text-forest-ink">
+          <p className="font-medium">Buzón local de pruebas</p>
+          <p className="mt-1">
+            En este entorno no se envían correos a internet: los mensajes de RAÍCES llegan al buzón local Mailpit.
+          </p>
+          <a
+            href="http://127.0.0.1:54324"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-1 inline-block font-medium text-forest underline underline-offset-4"
+          >
+            Abrir el buzón local (http://127.0.0.1:54324)
+          </a>
+        </div>
+      )}
     </div>
   );
 }

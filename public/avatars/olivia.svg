@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Niña con trenzas">
+  <rect width="1000" height="1000" fill="#F2C4B4"/>
+  <circle cx="500" cy="425" r="350" fill="#FBF1E7" opacity=".6"/>
+  <path d="M 0 880 C 190 830 360 910 560 872 C 740 838 890 888 1000 856 L 1000 1000 L 0 1000 Z" fill="#F2C4B4" opacity=".45"/>
+  <path d="M 0 880 C 190 830 360 910 560 872 C 740 838 890 888 1000 856" fill="none" stroke="#43332B" stroke-width="5" stroke-linecap="round" opacity=".18"/>
+  <g transform="translate(158 110) scale(1.63)">
+    <g>
+    <!-- cuello -->
+    <path d="M 178 236 L 178 400 L 242 400 L 242 236 Z"
+          fill="#DDA57C" stroke="#43332B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 178 252 C 190 276 230 276 242 252 L 242 278
+             C 228 292 192 292 178 278 Z" fill="#C88A62" opacity=".6" stroke="none"/>
+    <!-- ropa -->
+    
+    <g>
+      
+      <path d="M 58 720 C 62 606 86 498 128 436 C 148 410 170 390 186 372 L 234 372 C 250 390 272 410 292 436 C 334 498 358 606 362 720 Z" fill="#D9A94E" stroke="#43332B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 164 374 C 170 418 190 440 210 440 C 230 440 250 418 256 374 Z" fill="#DDA57C" stroke="#43332B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      
+      <path d="M 164 374 C 170 418 190 440 210 440 C 230 440 250 418 256 374" fill="none" stroke="#E7C076" stroke-width="9" stroke-linecap="round" opacity=".9"/>
+      <path d="M 118 470 C 108 540 106 610 106 690" fill="none" stroke="#43332B" stroke-width="3.5" opacity=".45"/>
+      <path d="M 302 470 C 312 540 314 610 314 690" fill="none" stroke="#43332B" stroke-width="3.5" opacity=".45"/>
+    </g>
+    <!-- cabeza -->
+    <g transform="translate(0 8)">
+      
+        <g fill="#3B2A22" stroke="#43332B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="108" cy="230" rx="27" ry="23"/><ellipse cx="102" cy="272" rx="25" ry="22"/>
+          <ellipse cx="112" cy="312" rx="23" ry="20"/><ellipse cx="122" cy="348" rx="20" ry="18"/>
+          <ellipse cx="312" cy="230" rx="27" ry="23"/><ellipse cx="318" cy="272" rx="25" ry="22"/>
+          <ellipse cx="308" cy="312" rx="23" ry="20"/><ellipse cx="298" cy="348" rx="20" ry="18"/>
+        </g>
+        <g fill="none" stroke="#43332B" stroke-width="3.5" opacity=".45">
+          <path d="M 96 226 Q 106 238 120 234"/><path d="M 90 268 Q 102 280 116 274"/><path d="M 102 308 Q 112 318 124 312"/>
+          <path d="M 324 226 Q 314 238 300 234"/><path d="M 330 268 Q 318 280 304 274"/><path d="M 318 308 Q 308 318 296 312"/>
+        </g>
+        <ellipse cx="126" cy="370" rx="14" ry="8" fill="#C8674A" stroke="#43332B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <ellipse cx="294" cy="370" rx="14" ry="8" fill="#C8674A" stroke="#43332B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      
+    <ellipse cx="126" cy="170" rx="15" ry="22" fill="#DDA57C" stroke="#43332B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="294" cy="170" rx="15" ry="22" fill="#DDA57C" stroke="#43332B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 124 162 C 117 168 117 178 123 183" fill="none" stroke="#43332B" stroke-width="3" opacity=".55"/>
+    <path d="M 296 162 C 303 168 303 178 297 183" fill="none" stroke="#43332B" stroke-width="3" opacity=".55"/>
+      
+    <path d="M 210 66 C 258 66 294 102 296 152 C 298 178 292 204 282 224
+             C 266 250 242 264 210 264 C 178 264 154 250 138 224 C 128 204 122 178 124 152
+             C 126 102 162 66 210 66 Z" fill="#DDA57C" stroke="#43332B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      
+    <ellipse cx="146" cy="196" rx="17" ry="9" fill="#D27658" opacity="0.55" stroke="none"/>
+    <ellipse cx="274" cy="196" rx="17" ry="9" fill="#D27658" opacity="0.55" stroke="none"/>
+      
+      
+      
+    <path d="M 148 131 C 162 120 180 117 194 122" fill="none" stroke="#3B2A22" stroke-width="5.6" stroke-linecap="round"/>
+    <path d="M 272 131 C 258 120 240 117 226 122" fill="none" stroke="#3B2A22" stroke-width="5.6" stroke-linecap="round"/>
+      
+    <ellipse cx="172" cy="160" rx="8.6" ry="10.2" fill="#30251F" stroke="none"/>
+    <circle cx="169.1" cy="156.4" r="2.3" fill="#FFFFFF" stroke="none"/>
+    <path d="M 158 151 C 166 143, 178 143, 186 151" fill="none" stroke="#43332B" stroke-width="4"/>
+    
+    <ellipse cx="248" cy="160" rx="8.6" ry="10.2" fill="#30251F" stroke="none"/>
+    <circle cx="250.9" cy="156.4" r="2.3" fill="#FFFFFF" stroke="none"/>
+    <path d="M 234 151 C 242 143, 254 143, 262 151" fill="none" stroke="#43332B" stroke-width="4"/>
+    
+      
+    <path d="M 209 158 C 205 170 203 179 208 184 C 212 187 218 186 222 182" fill="none" stroke="#43332B" stroke-width="3.6" stroke-linecap="round"/>
+    <path d="M 203 186 C 206 190 211 190 215 188" fill="none" stroke="#43332B" stroke-width="2.8" stroke-linecap="round" opacity=".55"/>
+      
+      
+      <g>
+          <path d="M 184 206 Q 210 214 236 206 Q 228 238 210 238 Q 192 238 184 206 Z" fill="#6E3128" stroke="#43332B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 190 211 Q 210 218 230 211 Q 223 226 210 228 Q 197 226 190 211 Z" fill="#FFF8EF" stroke="none"/>
+          <path d="M 198 233 Q 210 240 222 233" fill="none" stroke="#D98C7C" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+        </g>
+      
+        <path d="M 128 186 C 130 112 168 58 210 58 C 252 58 290 112 292 186
+                 C 276 144 244 122 210 126 C 176 130 146 148 128 186 Z" fill="#3B2A22" stroke="#43332B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 210 58 L 210 122" fill="none" stroke="#43332B" stroke-width="3.5" opacity=".55"/>
+        <path d="M 160 108 C 176 92 194 82 210 80" fill="none" stroke="#5A4134" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+        <path d="M 260 108 C 244 92 226 82 210 80" fill="none" stroke="#5A4134" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+      
+      
+    </g>
+  </g>
+  </g>
+</svg>

@@ -1,6 +1,7 @@
 import type { SupabaseServer } from "./data";
 import { signPaths } from "./data";
 import type { CommentItem, FamilyContext, Post, PostMedia, Reaction } from "./types";
+import { resolveMediaUrl } from "./illustrations";
 
 /** Carga publicaciones visibles con sus fotos/vídeos firmados, comentarios y reacciones. */
 export async function loadPosts(
@@ -54,7 +55,7 @@ export async function loadPosts(
   for (const m of media) {
     const item: PostMedia = {
       ...m,
-      url: signed[m.storage_path] ?? null,
+      url: resolveMediaUrl(m.illustration_key, signed[m.storage_path] ?? null),
     };
     if (!mediaByPost.has(m.post_id)) mediaByPost.set(m.post_id, []);
     mediaByPost.get(m.post_id)!.push(item);

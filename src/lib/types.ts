@@ -68,6 +68,8 @@ export interface Person {
   phone: string | null;
   social_links: SocialLink[];
   avatar_path: string | null;
+  /** Ilustración elegida de la biblioteca de RAÍCES (null = sin elegir). */
+  avatar_illustration: string | null;
   allow_messages: boolean;
   allow_profile_edits: boolean;
   participation: Participation | null;
@@ -117,6 +119,7 @@ export interface PostMedia {
   post_id: string;
   family_id: string;
   storage_path: string;
+  illustration_key?: string | null;
   kind: "image" | "video";
   mime: string | null;
   size_bytes: number | null;
@@ -182,7 +185,7 @@ export interface Recording {
   created_at: string;
   updated_at: string;
   audio_url?: string | null;
-  photos?: { id: string; storage_path: string; url?: string | null }[];
+  photos?: { id: string; storage_path: string; illustration_key?: string | null; url?: string | null }[];
   owner_name?: string;
   owner_avatar_url?: string | null;
   is_mine?: boolean;
@@ -199,6 +202,7 @@ export interface AlbumItem {
   occurred_on: string | null;
   kind: MediaKind;
   storage_path: string | null;
+  illustration_key?: string | null;
   mime: string | null;
   size_bytes: number | null;
   audience: Audience;

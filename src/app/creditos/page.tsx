@@ -32,12 +32,17 @@ export default async function CreditsPage() {
       <main className="mx-auto max-w-3xl px-5 pb-20 sm:px-8">
         <p className="kicker">Créditos</p>
         <h1 className="mt-3 font-serif text-[2.4rem] leading-[1.06] text-ink sm:text-[2.8rem]">
-          Imágenes de ejemplo
+          Ilustraciones propias
         </h1>
         <p className="mt-4 text-[15px] leading-relaxed text-stone">
-          Las fotografías que ilustran la web y la familia de demostración proceden de Wikimedia Commons y se
-          utilizan con fines de ejemplo. Cada una conserva su licencia original, enlazada a su ficha de origen.
-          Las personas que aparecen en ellas no tienen relación con Raíces ni con la familia ficticia «Herrera».
+          Todas las ilustraciones de Raíces son creación original del proyecto: ilustración vectorial editorial,
+          con trazo cálido y paleta pastel. No se usan fotografías de stock, imágenes 3D ni bancos de imágenes en
+          la interfaz. La familia de demostración y sus recuerdos se muestran con estas ilustraciones propias.
+        </p>
+        <p className="mt-3 text-[13.5px] leading-relaxed text-stone">
+          Las fotografías de archivo que usó la semilla en versiones anteriores proceden de Wikimedia Commons y se
+          conservan únicamente como material interno de la semilla, sin mostrarse en la aplicación. Cada una
+          mantiene su licencia original:
         </p>
 
         <ul className="mt-8 divide-y divide-line overflow-hidden rounded-[1.5rem] border border-line bg-white">

@@ -89,10 +89,14 @@ No ejecutes `npm run seed`. Entra en `/registro`, crea tu cuenta y en `/bienveni
 | `npm start` | Sirve el build de producción en el puerto 3000 |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run seed` | Carga/recarga la familia de demostración (necesita `SUPABASE_SERVICE_ROLE_KEY` en `.env.local`) |
-| `npm run security:check` | 29 comprobaciones de RLS, privacidad y Storage con la clave anónima y sesiones reales |
+| `npm run security:check` | 61 comprobaciones de RLS, privacidad, invitations, parentesco, avatares y Storage con la clave anónima y sesiones reales |
 | `npm run e2e` | 42 comprobaciones funcionales de extremo a extremo (Playwright, incluida grabación de voz con micrófono simulado) |
 | `npm run e2e:fixes` | 76 comprobaciones de parentesco (madre/padre/edición/BD) e invitaciones por enlace (crear, WhatsApp, aceptar desde otro usuario, caducar, revocar). Verifica también directamente en Postgres |
+| `npm run e2e:avatars` | 56 comprobaciones de la biblioteca de avatares ilustrados (SVG, valores por defecto, consistencia en todas las pantallas, alternar ilustración/fotografía sin perder la foto) |
 | `npm run e2e:voice` | Prueba aislada de la grabación de voz |
+| `npm run e2e:auth` | 17 comprobaciones de autenticación: registro, login, sesión persistente, recuperación de contraseña entre navegadores (token_hash), cambio de contraseña, enlaces inválidos/caducados y login demo con perfil |
+| `npm run avatars` | Regenera los 20 SVG de `public/avatars/` y el catálogo `src/lib/avatar-catalog.ts` a partir de `scripts/avatars-library.mjs` |
+| `npm run illustrations` | Regenera la biblioteca editorial de `public/ilustraciones/` (portada, bienvenida, familias y álbum) y su hoja de contactos |
 | `npm run tour` | Recorrido visual por todas las secciones en escritorio; capturas y errores de consola |
 | `npm run tour:mobile` | Igual en viewport móvil 390×844, barra inferior, menú «Más» y ficha del árbol |
 
@@ -154,6 +158,62 @@ Desde **Mi familia** (solo administradores) se genera un **enlace único** `http
 
 La validación vive en el servidor: `get_invite_preview(token)` (llamable sin sesión y solo devuelve nombre de familia, quién invita, rol, caducidad y estado), `create_family_invite(...)` y `accept_family_invite(token)` (security definer, con comprobación de caducidad, revocación, uso previo y correo asociado). La tabla `family_invites` sigue siendo ilegible para anónimos y miembros no administradores.
 
+### Identidad visual: biblioteca de avatares ilustrados
+
+Las fichas familiares ya no usan fotografías de relleno: cada persona sin fotografía (o que prefiere no mostrar la suya) tiene un **retrato ilustrado** de una biblioteca propia de RAÍCES.
+
+**Dirección artística oficial:** ilustración vectorial editorial contemporánea, estilo cómic minimalista, elegante y cálido. 20 retratos SVG de 1000×1000 px, de cintura hacia arriba, con trazo cálido (#43332B), formas geométricas suaves y redondeadas y paleta pastel (terracota, coral suave, mostaza, verde salvia, azul grisáceo, crema y rosa empolvado), fondos planos con formas orgánicas y expresiones amables. Sin fotografías, sin stock, sin 3D ni estética infantil. Todos los personajes comparten el mismo lenguaje visual y cada uno tiene identidad propia: edad, tono de piel, peinado, gafas, barba, ropa y rasgos diferentes.
+
+| Clave | Personaje | Rasgos distintivos |
+| --- | --- | --- |
+| `lucia` | Melena ondulada | Adulta, piel clara, melena castaña ondulada, pendientes de aro, jersey verde bosque |
+| `maria` | Rizos oscuros | Adulta, piel morena, rizos negros recogidos, blusa crema |
+| `valentina` | Rubia con pecas | Adulta, piel porcelana, melena rubia lisa, pecas, camisa azul empolvado |
+| `elena` | Pelo corto con gafas | Adulta, piel cálida, pixie castaño, gafas rectangulares, cuello alto salvia |
+| `clara` | Adolescente con coleta | Adolescente, piel tostada, coleta negra alta, sudadera lila |
+| `carlos` | Barba corta | Adulto, piel cálida, pelo castaño con raya al lado, barba corta, jersey pizarra |
+| `diego` | Gafas redondas | Adulto, piel clara, rizos cortos, gafas redondas, cárdigan arena |
+| `samuel` | Rizos y barba | Adulto, piel profunda, rizos cortos negros, barba completa, camisa oliva |
+| `hugo` | Adolescente de pelo claro | Adolescente, piel porcelana, pelo arena despeinado, pecas, camiseta mostaza |
+| `olivia` | Niña con trenzas | Niña, piel cálida, dos trenzas con coletas, camiseta rosa |
+| `mateo` | Niño de pelo revuelto | Niño, piel clara, pelo castaño revuelto, sudadera menta |
+| `martin` | Niño con gafas | Niño, piel tostada, pelo negro con raya, gafas redondas, camiseta verde |
+| `emma` | Niña pelirroja | Niña, piel porcelana, coletas pelirrojas, pecas, vestido salvia |
+| `carmen` | Abuela con gafas | Mayor, piel porcelana, media melena plateada, gafas redondas, cárdigan terracota |
+| `manuel` | Abuelo con bigote | Mayor, piel cálida, pelo corto gris, bigote, camisa azul empolvado |
+| `antonio` | Anciano de barba blanca | Mayor, piel clara, pelo corto blanco, barba blanca, cárdigan oliva |
+| `remedios` | Anciana con moño | Mayor, piel cálida, moño blanco, perlas, blusa lila |
+| `rosa` | Abuela de rizos | Mayor, piel tostada, rizos grises, pendientes de aro, jersey mostaza |
+| `jorge` | Abuelo calvo con barba | Mayor, piel tostada, calvo con pelo lateral gris, barba corta, jersey salvia |
+| `amara` | Anciana de pelo blanco | Mayor, piel profunda, media melena blanca, gafas rectangulares, camisa rosa empolvado |
+
+Puedes ver la hoja de contactos completa en `public/avatars/contact-sheet.html` (o en `/avatars/contact-sheet.html` con el servidor en marcha).
+
+**Cómo se elige el avatar de cada persona** (`resolveAvatarUrl` en `src/lib/avatars.ts`):
+1. Perfil reservado («no participar») → sin avatar (se mantiene el icono de perfil reservado).
+2. Ilustración elegida por la persona (y visible según su privacidad) → esa ilustración.
+3. Fotografía personal subida (y visible según su privacidad) → esa fotografía.
+4. Si no hay fotografía visible → **ilustración genérica por defecto**, estable para cada persona (se calcula a partir de su `id`, repartiendo entre los 20 personajes). Las fichas nuevas la reciben automáticamente, sin escribir nada en la base de datos.
+
+**Privacidad intacta:** la vista `people_visible` enmascara `avatar_illustration` exactamente con la misma regla que `avatar_path` (solo la propia persona o quienes tengan permitido ver su avatar). Cuando la privacidad no permite mostrar la foto ni la ilustración elegida, el resto ve una ilustración genérica, nunca la fotografía ni el avatar personal. No se ha tocado la RLS ni los triggers de privacidad. Las fotografías personales existentes **no se borran**: al subir una foto se guarda en `avatar_path` y se limpia la preferencia de ilustración; al elegir una ilustración se conserva `avatar_path` para poder volver a la foto sin volver a subirla.
+
+**En la interfaz:**
+- **Mi perfil**: botones «Subir fotografía» y «Elegir ilustración» (abre la biblioteca de 20 personajes), etiqueta de modo («Ilustración · …», «Tu fotografía», «Ilustración automática»), «Usar mi fotografía» para alternar sin perder la foto y «Volver a la ilustración automática» / «Quitar fotografía».
+- **Consistencia**: el avatar resuelto se calcula en el servidor (`getFamilyContext` y `getShellData`) y se usa en árbol genealógico, fichas, directorio de Mi familia, muro y comentarios, mensajes, Mi voz, álbum, inicio, barra lateral y en la bienvenida de invitación (con un grupo decorativo de ilustraciones). Los recortes son circulares (`rounded-full`) y los SVG escalan sin deformarse ni pixelarse.
+- **Semilla**: las 15 personas de la familia Herrera usan ilustraciones de la biblioteca; las antiguas fotos de relleno de `seed-assets/avatars/` ya no se usan como avatar (los archivos siguen ahí y las fotos del álbum se mantienen).
+
+**Generador:** `scripts/illustrations-editorial.mjs` es el kit común (personajes, ropa, peinados, gafas, barbas, paleta y trazo). Sobre él, `scripts/avatars-library.mjs` define los 20 retratos y `npm run avatars` escribe `public/avatars/<clave>.svg`, regenera `src/lib/avatar-catalog.ts` y la hoja de contactos. `src/components/avatar-picker.tsx` es el selector reutilizable.
+
+### Ilustraciones editoriales de la interfaz
+
+Toda la interfaz usa ilustraciones vectoriales propias: **no queda ninguna fotografía de stock en la web ni en los datos de demostración**.
+
+- **Portada:** ilustración multigeneracional `public/ilustraciones/hero-familia.svg` (1000×1250, 4:5) en el arco principal; `familias/abuelos-nietos.svg` en la polaroid y `familias/padres-hijos.svg` en la sección del Muro.
+- **Bienvenida/entrar:** `public/ilustraciones/bienvenida-familia.svg` en el panel lateral, con la cita en una tarjeta verde.
+- **Colección de familias** (`public/ilustraciones/familias/`): retratos individuales, pareja, familia pequeña, familia numerosa, abuelos con nietos, padres e hijos y hermanos. La muestra de validación inicial sigue en `public/ilustraciones/muestra/`.
+- **Álbum de demostración** (`public/ilustraciones/album/`): 10 ilustraciones propias que sustituyen a las fotos de relleno en el álbum, el muro, las fotos de grabaciones y las miniaturas del inicio. Se resuelven con la columna opcional `illustration_key` (migración `0008_media_illustrations.sql`) y `src/lib/illustrations.ts`: si `illustration_key` existe se sirve `/ilustraciones/album/<clave>.svg`; si no (fotos personales), se usa la URL firmada de Storage. **Las fotos originales (de ejemplo y personales) siguen intactas en Storage y en `storage_path`; no se borra ningún archivo ni álbum.** Las subidas nuevas de usuarios no llevan `illustration_key` y se muestran como siempre.
+- **Hoja de contactos:** `public/ilustraciones/hoja-de-contactos.html` y `public/avatars/contact-sheet.html`.
+
 ### Privacidad y participación voluntaria
 
 - Grados de participación por persona: **perfil completo**, **solo foto y nombre**, **solo nombre y parentesco**, **no participar** (el resto ve «Perfil reservado»).
@@ -200,8 +260,11 @@ RAICES/
 │       ├── 0003_functions_storage_realtime.sql  # RPCs, bucket privado, Realtime, salvaguardas
 │       ├── 0004_album_people.sql # Personas relacionadas con cada recuerdo
 │       ├── 0005_storage_audience.sql # Storage sometido a la audiencia de cada recurso
-│       └── 0006_relationship_roles_and_invites.sql # Roles de parentesco e invitaciones por enlace
+│       ├── 0006_relationship_roles_and_invites.sql # Roles de parentesco e invitaciones por enlace
+│       ├── 0007_illustrated_avatars.sql # Avatares ilustrados (avatar_illustration en people_visible)
+│       └── 0008_media_illustrations.sql # illustration_key en album_items, post_media y recording_photos
 ├── scripts/                      # seed, comprobaciones de seguridad, e2e y recorridos visuales
+├── supabase/templates/           # plantilla de correo de recuperación (enlace token_hash)
 ├── seed-assets/                  # Imágenes, audios (voz sintetizada) y créditos de la demo
 └── public/images/                # Imágenes de la landing
 ```
@@ -250,9 +313,11 @@ La última revisión completa (sobre build de producción) arrojó:
 
 - `npm run typecheck`: sin errores.
 - `npm run build`: correcto, 22 páginas generadas.
-- `npm run security:check`: **55/55** comprobaciones superadas (incluye invitaciones: tokens, preview anónima mínima, caducidad, revocación, correo asociado, no duplicados, roles de administrador; y parentesco: solo quien puede editar).
-- `npm run e2e`: **42/42** comprobaciones superadas (registro y familia nueva, muro con reacciones y comentarios, árbol con alta y relaciones, grabación de voz completa con subida a Storage y descarga, álbum con foto y recuerdo escrito, mensajes directos y grupales, unirse con código, privacidad en acción, recuperación de contraseña).
+- `npm run security:check`: **61/61** comprobaciones superadas (incluye invitaciones: tokens, preview anónima mínima, caducidad, revocación, correo asociado, no duplicados, roles de administrador; parentesco: solo quien puede editar; y avatares: la ilustración elegida se enmascara igual que la foto y la base de datos rechaza claves inválidas).
+- `npm run e2e`: **44/44** comprobaciones superadas (registro y familia nueva, muro con reacciones y comentarios, árbol con alta y relaciones, grabación de voz completa con subida a Storage y descarga, álbum con foto y recuerdo escrito, mensajes directos y grupales, unirse con código, privacidad en acción —incluido que el avatar personal de María deja de verse y se sustituye por una ilustración genérica cuando elige «solo nombre y parentesco»—, recuperación de contraseña).
 - `npm run e2e:fixes`: **76/76** comprobaciones superadas (madre/padre con género sin especificar, edición de ficha y de parentesco sin efectos colaterales, persistencia tras recargar, BD verificada; invitación creada, WhatsApp, portapapeles, sin duplicados, abierta en móvil por un segundo usuario, registro e inicio de sesión, aceptación, caducidad, revocación, correo asociado).
+- `npm run e2e:avatars`: **56/56** comprobaciones superadas (20 SVG únicos servidos correctamente, ilustración automática en fichas nuevas, consistencia en árbol/ficha/directorio/muro/comentarios/mensajes/voz/álbum/inicio, cambio de ilustración visible para el resto, subida de fotografía real a Storage, alternar ilustración ↔ fotografía conservando la foto y sin borrar archivos, invitación con ilustraciones y sin desbordes en 390 px).
+- `npm run e2e:auth`: **17/17** comprobaciones superadas (registro, login, sesión persistente, correo de recuperación en Mailpit con enlace `token_hash`, apertura en otro navegador, nueva contraseña, rechazo de la anterior, avisos de enlace inválido/caducado y login demo con Mi perfil).
 - `npm run tour` y `npm run tour:mobile`: todas las secciones responden `200`, sin errores de consola ni desbordamiento horizontal en 1440 px y 390 px.
 
 ### Limitaciones conocidas (honestas)

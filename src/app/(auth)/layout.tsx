@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "@/components/brand";
 
@@ -21,21 +20,18 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </div>
 
       <div className="relative hidden p-3 lg:block">
-        <div className="relative h-full min-h-[680px] overflow-hidden rounded-[2.5rem]">
-          <Image
-            src="/images/madre-recien-nacido.jpg"
-            alt="Una madre sostiene a su bebé recién nacido"
-            fill
-            sizes="50vw"
-            className="object-cover object-[center_28%]"
-            priority
+        <div className="relative h-full min-h-[680px] overflow-hidden rounded-[2.5rem] bg-[#C9D4BD]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/ilustraciones/bienvenida-familia.svg"
+            alt="Ilustración de unos abuelos, una madre y sus hijos"
+            className="h-full w-full object-cover object-[center_40%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-forest-ink/80 via-forest-ink/10 to-transparent" aria-hidden />
-          <div className="absolute inset-x-0 bottom-0 p-10 xl:p-14">
-            <p className="max-w-md font-serif text-[2rem] italic leading-[1.2] text-cream xl:text-[2.4rem]">
+          <div className="absolute inset-x-4 bottom-4 rounded-[1.6rem] bg-forest-ink/88 px-6 py-5 backdrop-blur-sm xl:inset-x-6 xl:bottom-6 xl:px-8 xl:py-6">
+            <p className="font-serif text-[1.35rem] italic leading-[1.2] text-cream xl:text-[1.6rem]">
               «Cada familia tiene una historia. Cada persona decide cómo quiere formar parte de ella.»
             </p>
-            <p className="mt-4 text-[12px] uppercase tracking-[0.22em] text-cream/70">
+            <p className="mt-2 text-[10px] uppercase tracking-[0.2em] text-cream/70">
               Una memoria compartida, privada y para siempre
             </p>
           </div>

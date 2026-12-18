@@ -23,5 +23,6 @@ scripts/.seed-state.json
 *.key
 
 # Copias de seguridad
+backups/
 *.dump
 *.sql.gz

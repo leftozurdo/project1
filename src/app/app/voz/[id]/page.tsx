@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { getFamilyContext, signPaths } from "@/lib/data";
 import { RecordingDetail } from "@/components/voice/recording-detail";
 import type { Recording } from "@/lib/types";
+import { resolveMediaUrl } from "@/lib/illustrations";
 
 export const metadata: Metadata = { title: "Grabación" };
 
@@ -14,12 +15,12 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
 
   const { data } = await supabase
     .from("recordings")
-    .select("*, recording_photos(id, storage_path)")
+    .select("*, recording_photos(id, storage_path, illustration_key)")
     .eq("id", id)
     .maybeSingle();
 
   if (!data) notFound();
-  const row = data as Recording & { recording_photos?: { id: string; storage_path: string }[] };
+  const row = data as Recording & { recording_photos?: { id: string; storage_path: string; illustration_key?: string | null }[] };
   const mine = row.owner_user === ctx.user.id;
 
   const signed = await signPaths(supabase, [row.storage_path, ...(row.recording_photos ?? []).map((p) => p.storage_path)]);
@@ -43,7 +44,7 @@ export default async function RecordingPage({ params }: { params: Promise<{ id: 
     owner_name: owner ? [owner.first_name, owner.last_name].filter(Boolean).join(" ") : profile?.display_name ?? "Familiar",
     owner_avatar_url: owner?.avatar_url ?? null,
     is_mine: mine,
-    photos: (row.recording_photos ?? []).map((p) => ({ id: p.id, storage_path: p.storage_path, url: signed[p.storage_path] ?? null })),
+    photos: (row.recording_photos ?? []).map((p) => ({ id: p.id, storage_path: p.storage_path, illustration_key: p.illustration_key ?? null, url: resolveMediaUrl(p.illustration_key, signed[p.storage_path] ?? null) })),
   };
 
   return (

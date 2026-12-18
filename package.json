@@ -8,12 +8,17 @@
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
+    "avatars": "node scripts/generate-avatars.mjs",
     "security:check": "node --env-file=.env.local scripts/security-check.mjs",
     "tour": "node scripts/tour.mjs",
     "tour:mobile": "node scripts/tour-mobile.mjs",
     "e2e": "node scripts/e2e.mjs",
     "e2e:fixes": "node scripts/e2e-fixes.mjs",
-    "e2e:voice": "node scripts/e2e-voice.mjs"
+    "e2e:avatars": "node scripts/e2e-avatars.mjs",
+    "e2e:voice": "node scripts/e2e-voice.mjs",
+    "illustrations": "node scripts/generate-illustrations-library.mjs",
+    "e2e:auth": "node scripts/e2e-auth.mjs",
+    "illustrations:pop": "node scripts/generate-pop-samples.mjs"
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.1.15",

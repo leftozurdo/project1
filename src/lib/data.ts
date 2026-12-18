@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Family, FamilyContext, FamilyMember, Person, Profile, Relationship } from "@/lib/types";
+import { resolveAvatarUrl } from "@/lib/avatars";
 
 export type SupabaseServer = Awaited<ReturnType<typeof createClient>>;
 
@@ -60,7 +61,17 @@ export async function getFamilyContext(): Promise<{ ctx: FamilyContext; supabase
     peopleRaw.map((p) => p.avatar_path),
   );
   const people: Person[] = peopleRaw
-    .map((p) => ({ ...p, social_links: p.social_links ?? [], avatar_url: p.avatar_path ? signed[p.avatar_path] ?? null : null }))
+    .map((p) => {
+      const photoUrl = p.avatar_path ? signed[p.avatar_path] ?? null : null;
+      const hidden = p.first_name === "Perfil reservado";
+      const avatar_url = resolveAvatarUrl({
+        id: p.id,
+        avatarIllustration: p.avatar_illustration ?? null,
+        avatarPhotoUrl: photoUrl,
+        hidden,
+      });
+      return { ...p, social_links: p.social_links ?? [], avatar_url };
+    })
     .sort((a, b) => a.first_name.localeCompare(b.first_name, "es"));
 
   const profileById = new Map<string, Profile>(((profilesData ?? []) as Profile[]).map((p) => [p.id, p]));
@@ -109,20 +120,29 @@ export async function getShellData() {
   const family = (membership as unknown as { families: { id: string; name: string; invite_code: string } }).families;
   const { data: meData } = await supabase
     .from("people_visible")
-    .select("id, first_name, last_name, avatar_path, participation")
+    .select("id, first_name, last_name, avatar_path, avatar_illustration, participation")
     .eq("family_id", family.id)
     .eq("user_id", user.id)
     .maybeSingle();
 
-  const signed = await signPaths(supabase, [(meData as { avatar_path?: string | null } | null)?.avatar_path]);
-  const me = meData
+  const meRaw = meData as {
+    id: string;
+    first_name: string;
+    last_name: string | null;
+    avatar_path?: string | null;
+    avatar_illustration?: string | null;
+  } | null;
+  const signed = await signPaths(supabase, [meRaw?.avatar_path]);
+  const me = meRaw
     ? {
-        id: (meData as { id: string }).id,
-        first_name: (meData as { first_name: string }).first_name,
-        last_name: (meData as { last_name: string | null }).last_name,
-        avatar_url: (meData as { avatar_path?: string | null }).avatar_path
-          ? signed[(meData as { avatar_path: string }).avatar_path] ?? null
-          : null,
+        id: meRaw.id,
+        first_name: meRaw.first_name,
+        last_name: meRaw.last_name,
+        avatar_url: resolveAvatarUrl({
+          id: meRaw.id,
+          avatarIllustration: meRaw.avatar_illustration ?? null,
+          avatarPhotoUrl: meRaw.avatar_path ? signed[meRaw.avatar_path] ?? null : null,
+        }),
       }
     : null;
 

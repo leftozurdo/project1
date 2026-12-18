@@ -24,7 +24,23 @@ export async function signInAction(_prev: AuthState, formData: FormData): Promis
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    return { error: "No hemos podido iniciar sesión. Revisa tu correo y tu contraseña." };
+    const code = (error as { code?: string }).code ?? "";
+    const msg = error.message.toLowerCase();
+    if (code === "invalid_credentials" || msg.includes("invalid login")) {
+      return {
+        error:
+          "El correo o la contraseña no coinciden. Revisa que el correo esté bien escrito y que la contraseña no tenga espacios de más. Si no la recuerdas, pide un enlace para elegir una nueva.",
+      };
+    }
+    if (code === "email_not_confirmed" || msg.includes("not confirmed")) {
+      return {
+        error: "Tu correo todavía no está confirmado. Abre el enlace que te enviamos o pide uno nuevo.",
+      };
+    }
+    if (code.includes("rate_limit") || error.status === 429 || msg.includes("rate limit")) {
+      return { error: "Demasiados intentos seguidos. Espera unos minutos y vuelve a probar." };
+    }
+    return { error: "No hemos podido iniciar sesión por un problema pasajero. Inténtalo de nuevo en unos minutos." };
   }
   redirect(next);
 }
@@ -81,14 +97,25 @@ export async function requestPasswordResetAction(
 
   const supabase = await createClient();
   const origin = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  await supabase.auth.resetPasswordForEmail(email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${origin}/auth/callback?next=/restablecer`,
   });
+
+  if (error) {
+    const code = (error as { code?: string }).code ?? "";
+    const msg = error.message.toLowerCase();
+    if (code.includes("rate_limit") || error.status === 429 || msg.includes("rate limit")) {
+      return {
+        error:
+          "Se han pedido demasiados enlaces seguidos. Espera unos minutos antes de solicitar otro correo.",
+      };
+    }
+  }
 
   // Misma respuesta exista o no la cuenta (no revelamos qué correos están registrados)
   return {
     message:
-      "Si existe una cuenta con ese correo, recibirás un enlace para elegir una contraseña nueva. Revisa también la carpeta de spam.",
+      "Si existe una cuenta con ese correo, recibirás un enlace para elegir una contraseña nueva. Revisa también la carpeta de spam. El enlace caduca en 1 hora y sirve en cualquier navegador o dispositivo.",
   };
 }
 
@@ -102,8 +129,25 @@ export async function updatePasswordAction(
   if (password !== confirm) return { error: "Las dos contraseñas no coinciden." };
 
   const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return {
+      error:
+        "Tu sesión ha caducado o el enlace ya no es válido. Solicita un enlace nuevo desde «¿Olvidaste tu contraseña?» y elige la contraseña otra vez.",
+    };
+  }
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) return { error: "No hemos podido actualizar tu contraseña. Solicita un enlace nuevo." };
+  if (error) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes("should be different")) {
+      return { error: "La contraseña nueva debe ser distinta de la que usabas antes." };
+    }
+    return { error: "No hemos podido actualizar tu contraseña. Solicita un enlace nuevo." };
+  }
+  // Cerramos las sesiones abiertas en otros dispositivos; esta se mantiene.
+  await supabase.auth.signOut({ scope: "others" }).catch(() => undefined);
   redirect("/app?aviso=contrasena-actualizada");
 }
 

@@ -3,6 +3,7 @@ import { getFamilyContext, signPaths } from "@/lib/data";
 import { VoiceStudio } from "@/components/voice/voice-studio";
 import { PageHeader } from "@/components/page-header";
 import type { Recording } from "@/lib/types";
+import { resolveMediaUrl } from "@/lib/illustrations";
 
 export const metadata: Metadata = { title: "Mi voz, mi historia" };
 
@@ -11,12 +12,12 @@ export default async function VoicePage() {
 
   const { data: recData } = await supabase
     .from("recordings")
-    .select("*, recording_photos(id, storage_path)")
+    .select("*, recording_photos(id, storage_path, illustration_key)")
     .eq("family_id", ctx.family.id)
     .order("created_at", { ascending: false })
     .limit(100);
 
-  const rows = (recData ?? []) as (Recording & { recording_photos?: { id: string; storage_path: string }[] })[];
+  const rows = (recData ?? []) as (Recording & { recording_photos?: { id: string; storage_path: string; illustration_key?: string | null }[] })[];
   const signed = await signPaths(supabase, rows.map((r) => r.storage_path));
   const photoSigned = await signPaths(
     supabase,
@@ -34,7 +35,7 @@ export default async function VoicePage() {
       owner_name: owner ? [owner.first_name, owner.last_name].filter(Boolean).join(" ") : profile?.display_name ?? "Familiar",
       owner_avatar_url: owner?.avatar_url ?? null,
       is_mine: r.owner_user === ctx.user.id,
-      photos: (r.recording_photos ?? []).map((p) => ({ id: p.id, storage_path: p.storage_path, url: photoSigned[p.storage_path] ?? null })),
+      photos: (r.recording_photos ?? []).map((p) => ({ id: p.id, storage_path: p.storage_path, illustration_key: p.illustration_key ?? null, url: resolveMediaUrl(p.illustration_key, photoSigned[p.storage_path] ?? null) })),
     };
   });
 

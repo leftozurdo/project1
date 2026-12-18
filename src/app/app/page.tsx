@@ -15,6 +15,7 @@ import {
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import { getFamilyContext } from "@/lib/data";
+import { resolveMediaUrl } from "@/lib/illustrations";
 import { loadPosts } from "@/lib/social";
 import { layoutTree } from "@/lib/genealogy";
 import { upcomingBirthdays, birthdayLabel, calcAge, cn, displayName, formatDayMonth, relativeTime } from "@/lib/utils";
@@ -44,7 +45,7 @@ export default async function HomePage() {
     supabase.from("album_items").select("id", { count: "exact", head: true }).eq("family_id", ctx.family.id),
     supabase
       .from("album_items")
-      .select("id, title, kind, occurred_on, storage_path")
+      .select("id, title, kind, occurred_on, storage_path, illustration_key")
       .eq("family_id", ctx.family.id)
       .eq("kind", "image")
       .order("created_at", { ascending: false })
@@ -65,8 +66,11 @@ export default async function HomePage() {
       ((albumRes.data ?? []) as { storage_path: string | null }[]).map((a) => a.storage_path).filter((p): p is string => !!p),
       3600,
     );
-  const albumThumbs = ((albumRes.data ?? []) as { id: string; title: string; storage_path: string | null }[])
-    .map((a) => ({ ...a, url: albumPaths?.find((s) => s.path === a.storage_path)?.signedUrl ?? null }))
+  const albumThumbs = ((albumRes.data ?? []) as { id: string; title: string; storage_path: string | null; illustration_key?: string | null }[])
+    .map((a) => ({
+      ...a,
+      url: resolveMediaUrl(a.illustration_key, albumPaths?.find((s) => s.path === a.storage_path)?.signedUrl ?? null),
+    }))
     .filter((a) => a.url);
 
   const isNewFamily = ctx.people.length <= 2 && posts.length === 0 && recordingCount === 0 && albumCount === 0;

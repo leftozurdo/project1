@@ -5,6 +5,13 @@
  */
 import { chromium } from "@playwright/test";
 import { mkdirSync, existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+
+function sql(query) {
+  return execFileSync("docker", ["exec", "supabase_db_RAICES", "psql", "-U", "postgres", "-d", "postgres", "-Atc", query], {
+    encoding: "utf8",
+  }).trim();
+}
 
 const BASE = process.argv[2] ?? "http://localhost:3000";
 const OUT = process.env.SHOTS_DIR ?? "/Users/david/.hermes/cache/scratch/e2e";
@@ -373,25 +380,51 @@ await scenario("Unirse a una familia con código de invitación", async () => {
 await scenario("Privacidad en acción: 'solo nombre y parentesco' oculta los datos al resto", async () => {
   const { ctx, page } = await newPage();
   await signIn(page, "maria@raices.app");
-  // María (photo_name) → cambia a name_only y comprueba que desaparece su foto en el árbol
-  await page.goto(`${BASE}/app/privacidad`, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(1200);
-  await page.getByRole("button", { name: /Solo con mi nombre y el parentesco/i }).click();
-  await page.waitForTimeout(1500);
+
+  // Ilustración genérica que verá el resto cuando el avatar personal de María quede oculto
+  // (mismo cálculo estable que `defaultIllustrationKey` en src/lib/avatars.ts).
+  const mariaId = sql("select id from public.people where first_name = 'María' and family_id = (select id from public.families where invite_code = 'HERRERA1')");
+  const keys = ["lucia", "maria", "valentina", "elena", "clara", "carlos", "diego", "samuel", "hugo", "olivia", "mateo", "martin", "emma", "carmen", "manuel", "antonio", "remedios", "rosa", "jorge", "amara"];
+  let hash = 2166136261;
+  for (let i = 0; i < mariaId.length; i++) {
+    hash ^= mariaId.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const genericAvatar = `/avatars/${keys[Math.abs(hash) % keys.length]}.svg`;
 
   const carmen = await newPage();
   await signIn(carmen.page, "carmen@raices.app");
   await carmen.page.goto(`${BASE}/app/arbol`, { waitUntil: "domcontentloaded" });
   await carmen.page.waitForTimeout(2000);
+  const mariaCardBefore = await carmen.page.locator("[data-tree-card]", { hasText: "María" }).first().innerHTML();
+  mariaCardBefore.includes("/avatars/maria.svg")
+    ? ok("Con 'foto y nombre', Carmen ve el avatar ilustrado elegido por María")
+    : fail("Carmen no ve el avatar de María");
+
+  // María (photo_name) → cambia a name_only: su avatar personal desaparece para el resto
+  await page.goto(`${BASE}/app/privacidad`, { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(1200);
+  await page.getByRole("button", { name: /Solo con mi nombre y el parentesco/i }).click();
+  await page.waitForTimeout(1500);
+
+  await carmen.page.goto(`${BASE}/app/arbol`, { waitUntil: "domcontentloaded" });
+  await carmen.page.waitForTimeout(2000);
   const mariaCard = await carmen.page.locator("[data-tree-card]", { hasText: "María" }).first().innerHTML();
-  !mariaCard.includes("<img") && !mariaCard.includes("Herrera Navarro") ? ok("Para Carmen, María ya no muestra foto ni apellidos") : fail("La ficha de María sigue mostrando foto o apellidos");
+  const ocultaDatos = !mariaCard.includes("Herrera Navarro") && !mariaCard.includes("/storage/") && !mariaCard.includes("/avatars/maria.svg");
+  ocultaDatos
+    ? ok("Para Carmen, María ya no muestra su foto, ni su avatar personal, ni sus apellidos")
+    : fail("La ficha de María sigue mostrando datos personales");
+  mariaCard.includes(genericAvatar)
+    ? ok("En su lugar se muestra una ilustración genérica (no personal)", genericAvatar)
+    : fail("No se muestra la ilustración genérica esperada", genericAvatar);
+
   await carmen.page.goto(`${BASE}/app/arbol`, { waitUntil: "domcontentloaded" });
   await carmen.page.waitForTimeout(1500);
-  const mariaHref = await carmen.page.evaluate(() => {
+  const mariaVisible = await carmen.page.evaluate(() => {
     const card = [...document.querySelectorAll("[data-tree-card]")].find((c) => c.innerText.includes("María"));
     return card ? "ok" : null;
   });
-  mariaHref ? ok("María sigue apareciendo en el árbol (solo nombre)") : fail("María desaparece del árbol");
+  mariaVisible ? ok("María sigue apareciendo en el árbol (solo nombre)") : fail("María desaparece del árbol");
 
   // Restaurar photo_name
   await page.getByRole("button", { name: /Solo con mi foto y mi nombre/i }).click();
@@ -399,7 +432,7 @@ await scenario("Privacidad en acción: 'solo nombre y parentesco' oculta los dat
   await carmen.page.reload({ waitUntil: "domcontentloaded" });
   await carmen.page.waitForTimeout(2000);
   const mariaCard2 = await carmen.page.locator("[data-tree-card]", { hasText: "María" }).first().innerHTML();
-  mariaCard2.includes("<img") ? ok("Al reactivar 'foto y nombre', la foto vuelve a verse") : fail("La foto no vuelve a mostrarse");
+  mariaCard2.includes("/avatars/maria.svg") ? ok("Al reactivar 'foto y nombre', su avatar vuelve a verse") : fail("El avatar no vuelve a mostrarse");
   await ctx.close();
   await carmen.ctx.close();
 });

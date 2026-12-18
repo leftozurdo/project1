@@ -9,7 +9,17 @@ import { signInAction, type AuthState } from "@/app/(auth)/actions";
 
 const initialState: AuthState = {};
 
-export function LoginForm({ next, showDemo }: { next?: string; showDemo?: boolean }) {
+export function LoginForm({
+  next,
+  showDemo,
+  errorBanner,
+  notice,
+}: {
+  next?: string;
+  showDemo?: boolean;
+  errorBanner?: string;
+  notice?: string;
+}) {
   const [state, formAction, pending] = useActionState(signInAction, initialState);
 
   return (
@@ -22,6 +32,23 @@ export function LoginForm({ next, showDemo }: { next?: string; showDemo?: boolea
 
       <form action={formAction} className="mt-8 space-y-5">
         {next && <input type="hidden" name="next" value={next} />}
+        {errorBanner && !state.error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-2xl border border-[#e5c9c2] bg-[#fbf1ee] px-4 py-3 text-[13.5px] leading-relaxed text-[#8c463c]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {errorBanner}
+          </div>
+        )}
+        {notice && !state.error && !errorBanner && (
+          <p
+            role="status"
+            className="rounded-2xl border border-sage bg-sage-mist px-4 py-3 text-[13.5px] leading-relaxed text-forest-ink"
+          >
+            {notice}
+          </p>
+        )}
         {state.error && (
           <div
             role="alert"

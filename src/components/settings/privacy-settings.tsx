@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -136,20 +137,6 @@ export function PrivacySettings({
     setter(value);
     const ok = await save({ [key]: value });
     if (ok) toast.success("Preferencia guardada");
-  }
-
-  async function sendPasswordReset() {
-    if (!email) return;
-    setBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?next=/restablecer`,
-    });
-    setBusy(false);
-    if (error) {
-      toast.error("No se pudo enviar el correo");
-      return;
-    }
-    toast.success("Te hemos enviado un enlace para cambiar la contraseña", { description: "Revisa tu bandeja de entrada y también el spam." });
   }
 
   async function signOutEverywhere() {
@@ -429,9 +416,12 @@ export function PrivacySettings({
             <Mail className="h-4 w-4 text-forest" aria-hidden /> {email}
           </p>
           <div className="mt-5 space-y-2.5">
-            <Button type="button" variant="secondary" size="sm" className="w-full justify-start" onClick={sendPasswordReset} loading={busy}>
+            <Link
+              href="/restablecer"
+              className="inline-flex h-9 w-full items-center justify-start gap-2 rounded-full border border-line bg-white px-4 text-[13px] font-medium text-ink transition-colors hover:border-sage hover:bg-sage-mist/50"
+            >
               <KeyRound className="h-4 w-4" aria-hidden /> Cambiar mi contraseña
-            </Button>
+            </Link>
             <Button type="button" variant="secondary" size="sm" className="w-full justify-start" onClick={signOutEverywhere}>
               <LogOut className="h-4 w-4" aria-hidden /> Cerrar sesión en todos los dispositivos
             </Button>
@@ -440,6 +430,7 @@ export function PrivacySettings({
             </Button>
           </div>
           <p className="mt-3 text-[12px] leading-relaxed text-stone">
+            «Cambiar mi contraseña» te deja elegir una nueva al momento y cierra las sesiones de otros dispositivos.
             La exportación descarga un archivo JSON con tu perfil, publicaciones, comentarios, grabaciones y mensajes.
           </p>
         </section>

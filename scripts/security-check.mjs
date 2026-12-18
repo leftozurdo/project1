@@ -36,6 +36,7 @@ async function main() {
   const carmen = await signIn("carmen@raices.app");
   const carlos = await signIn("carlos@raices.app");
   const lucia = await signIn("demo@raices.app");
+  const maria = await signIn("maria@raices.app");
 
   // 1) Anónimo: no puede leer nada
   for (const table of ["families", "people", "people_visible", "posts", "recordings", "messages", "album_items"]) {
@@ -68,6 +69,25 @@ async function main() {
   // Lucía tiene permitido que editen su perfil: Carmen sí puede corregir un dato biográfico
   const { error: bioError } = await carmen.from("people").update({ city: "Madrid" }).eq("id", luciaId).select("id");
   check("Carmen SÍ puede editar datos de perfil permitidos (allow_profile_edits)", !bioError, bioError?.message ?? "");
+
+  // 2b) Avatares ilustrados: la ilustración elegida se enmascara igual que la fotografía
+  const { data: luciaSelfAvatar } = await lucia.from("people_visible").select("avatar_illustration, avatar_path").eq("id", luciaId).maybeSingle();
+  check("La propia persona ve su ilustración elegida", luciaSelfAvatar?.avatar_illustration === "lucia", String(luciaSelfAvatar?.avatar_illustration ?? "null"));
+  const { data: antonioVisible } = await lucia.from("people_visible").select("avatar_illustration, avatar_path, first_name").eq("first_name", "Antonio").maybeSingle();
+  check(
+    "Para el resto, la ilustración de una ficha 'solo nombre' queda enmascarada en la vista",
+    antonioVisible?.avatar_illustration === null && antonioVisible?.avatar_path === null,
+    JSON.stringify(antonioVisible),
+  );
+  const { data: antonioReal } = await lucia.from("people").select("avatar_illustration").eq("first_name", "Antonio").maybeSingle();
+  check("La ficha sigue conservando su ilustración en base de datos (solo la oculta la vista)", !!antonioReal?.avatar_illustration, String(antonioReal?.avatar_illustration ?? "null"));
+  const mariaUid = (await maria.auth.getUser()).data.user.id;
+  const { data: mariaSelfAvatar } = await maria.from("people_visible").select("avatar_illustration").eq("user_id", mariaUid).maybeSingle();
+  check("María ve su propia ilustración (participa como 'foto y nombre')", mariaSelfAvatar?.avatar_illustration === "maria", String(mariaSelfAvatar?.avatar_illustration ?? "null"));
+  const { data: carmenSeesMariaAvatar } = await carmen.from("people_visible").select("avatar_illustration").eq("user_id", mariaUid).maybeSingle();
+  check("Carmen ve la ilustración de María porque su privacidad lo permite", carmenSeesMariaAvatar?.avatar_illustration === "maria", String(carmenSeesMariaAvatar?.avatar_illustration ?? "null"));
+  const { error: badAvatar } = await lucia.from("people").update({ avatar_illustration: "no válido!" }).eq("id", luciaId).select("id");
+  check("La base de datos rechaza claves de ilustración no válidas", !!badAvatar, badAvatar?.message?.slice(0, 70));
 
   // 3) Carmen no puede apropiarse de una ficha sin cuenta
   const { data: unclaimed } = await carmen.from("people").select("id").is("user_id", null).limit(1);

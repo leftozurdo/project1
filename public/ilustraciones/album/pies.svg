@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000" role="img" aria-label="Los pies de Olivia, 2015">
+<rect width="1000" height="1000" fill="#F5EDE0"/>
+      <path d="M 170 1030 L 170 460 A 330 330 0 0 1 830 460 L 830 1030 Z" fill="#EBC8C7"/>
+      <circle cx="500" cy="430" r="288" fill="#F5EDE0"/>
+      <path transform="translate(196 218) scale(0.8)" d="M 0 -18 C 3 -6 6 -3 18 0 C 6 3 3 6 0 18 C -3 6 -6 3 -18 0 C -6 -3 -3 -6 0 -18 Z" fill="#EFD293"/>
+      <path transform="translate(822 300) scale(0.7)" d="M 0 -18 C 3 -6 6 -3 18 0 C 6 3 3 6 0 18 C -3 6 -6 3 -18 0 C -6 -3 -3 -6 0 -18 Z" fill="#E4A58D"/>
+      <path transform="translate(812 672) scale(0.9)" d="M 0 14 C -26 -6 -30 -26 -16 -34 C -6 -40 0 -32 0 -24 C 0 -32 6 -40 16 -34 C 30 -26 26 -6 0 14 Z" fill="#F2C4B4" stroke="#43332B" stroke-width="4" stroke-linejoin="round"/>
+      <path transform="translate(188 624) scale(0.62)" d="M 0 14 C -26 -6 -30 -26 -16 -34 C -6 -40 0 -32 0 -24 C 0 -32 6 -40 16 -34 C 30 -26 26 -6 0 14 Z" fill="#EFD293" stroke="#43332B" stroke-width="4" stroke-linejoin="round"/>
+      <g transform="translate(392 372) rotate(-12) scale(1)">
+    <rect x="-62" y="140" width="124" height="440" rx="54" fill="#F7DCC6" stroke="#43332B" stroke-width="8"/>
+    <ellipse cx="0" cy="80" rx="112" ry="146" fill="#F7DCC6" stroke="#43332B" stroke-width="8"/>
+    <ellipse cx="0" cy="140" rx="66" ry="58" fill="#E8927B" opacity=".35"/>
+    <g fill="#F7DCC6" stroke="#43332B" stroke-width="8">
+      <circle cx="-64" cy="-70" r="36"/>
+      <circle cx="-6" cy="-104" r="29"/>
+      <circle cx="42" cy="-96" r="26"/>
+      <circle cx="82" cy="-72" r="23"/>
+      <circle cx="110" cy="-36" r="20"/>
+    </g>
+    <g fill="none" stroke="#43332B" stroke-width="3.6" opacity=".5" stroke-linecap="round">
+      <path d="M -62 -86 q 4 10 0 20"/>
+      <path d="M -4 -118 q 4 8 0 16"/>
+      <path d="M 42 -108 q 4 7 0 14"/>
+      <path d="M 82 -84 q 3 6 0 12"/>
+    </g>
+  </g>
+      <g transform="translate(628 462) rotate(10) scale(0.94)">
+    <rect x="-62" y="140" width="124" height="440" rx="54" fill="#F7DCC6" stroke="#43332B" stroke-width="8"/>
+    <ellipse cx="0" cy="80" rx="112" ry="146" fill="#F7DCC6" stroke="#43332B" stroke-width="8"/>
+    <ellipse cx="0" cy="140" rx="66" ry="58" fill="#E8927B" opacity=".35"/>
+    <g fill="#F7DCC6" stroke="#43332B" stroke-width="8">
+      <circle cx="-64" cy="-70" r="36"/>
+      <circle cx="-6" cy="-104" r="29"/>
+      <circle cx="42" cy="-96" r="26"/>
+      <circle cx="82" cy="-72" r="23"/>
+      <circle cx="110" cy="-36" r="20"/>
+    </g>
+    <g fill="none" stroke="#43332B" stroke-width="3.6" opacity=".5" stroke-linecap="round">
+      <path d="M -62 -86 q 4 10 0 20"/>
+      <path d="M -4 -118 q 4 8 0 16"/>
+      <path d="M 42 -108 q 4 7 0 14"/>
+      <path d="M 82 -84 q 3 6 0 12"/>
+    </g>
+  </g>
+      <path d="M 0 838 C 190 792 360 878 560 832 C 740 792 890 846 1000 816 L 1000 1000 L 0 1000 Z" fill="#C9D4BD" opacity="0.95"/>
+      <path d="M 0 838 C 190 792 360 878 560 842 C 740 806 890 852 1000 822" fill="none" stroke="#43332B" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+      <path d="M 250 910 C 300 880 360 900 380 940" fill="none" stroke="#43332B" stroke-width="4" stroke-linecap="round" opacity=".25"/>
+      <path d="M 690 900 C 740 876 800 890 830 930" fill="none" stroke="#43332B" stroke-width="4" stroke-linecap="round" opacity=".25"/>
+</svg>

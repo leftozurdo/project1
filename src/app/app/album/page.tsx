@@ -3,6 +3,7 @@ import { getFamilyContext, signPaths } from "@/lib/data";
 import { AlbumGallery } from "@/components/album/album-gallery";
 import { PageHeader } from "@/components/page-header";
 import type { AlbumItem } from "@/lib/types";
+import { resolveMediaUrl } from "@/lib/illustrations";
 
 export const metadata: Metadata = { title: "Álbum de recuerdos" };
 
@@ -33,7 +34,7 @@ export default async function AlbumPage() {
     const pids = peopleLinks.filter((l) => l.album_item_id === r.id).map((l) => l.person_id);
     return {
       ...r,
-      url: r.storage_path ? signed[r.storage_path] ?? null : null,
+      url: resolveMediaUrl(r.illustration_key, r.storage_path ? signed[r.storage_path] ?? null : null),
       owner_name: owner ? [owner.first_name, owner.last_name].filter(Boolean).join(" ") : profile?.display_name ?? "Familiar",
       is_mine: r.owner_user === ctx.user.id,
       people_ids: pids,

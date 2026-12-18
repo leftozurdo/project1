@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -144,35 +143,31 @@ export default function LandingPage() {
               <div className="absolute -left-4 bottom-16 h-28 w-28 rounded-full border border-sage/50" aria-hidden />
 
               <div className="relative mx-auto w-[82%] overflow-hidden rounded-t-full rounded-b-[2rem] shadow-lift">
-                <div className="relative aspect-[4/5] w-full">
-                  <Image
-                    src="/images/abuela-con-ninos.jpg"
-                    alt="Una abuela sostiene en brazos a su nieto y le sonríe"
-                    fill
-                    priority
-                    sizes="(min-width: 1024px) 420px, 80vw"
-                    className="object-cover object-[38%_center]"
+                <div className="relative aspect-[4/5] w-full bg-[#F2C4B4]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/ilustraciones/hero-familia.svg"
+                    alt="Ilustración de una familia de tres generaciones: abuelos, padres e hijos"
+                    className="h-full w-full object-cover object-[center_45%]"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-forest-ink/25 via-transparent to-transparent" aria-hidden />
                 </div>
               </div>
 
               {/* Polaroid vintage */}
               <div className="absolute -left-1 bottom-6 hidden w-40 -rotate-[5deg] rounded-[1.1rem] border border-line bg-white p-2.5 pb-3 shadow-lift sm:block lg:-left-4">
-                <div className="relative aspect-square overflow-hidden rounded-[0.7rem]">
-                  <Image
-                    src="/images/familia-antigua-grupo.jpg"
+                <div className="relative aspect-square overflow-hidden rounded-[0.7rem] bg-[#EBC8C7]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/ilustraciones/familias/abuelos-nietos.svg"
                     alt=""
-                    fill
-                    sizes="160px"
-                    className="object-cover object-center saturate-[0.8] sepia-[0.2]"
+                    className="h-full w-full object-cover object-center"
                   />
                 </div>
-                <p className="mt-2 text-center font-serif text-[12px] italic text-ink/70">Cuatro generaciones</p>
+                <p className="mt-2 text-center font-serif text-[12px] italic text-ink/70">Tres generaciones</p>
               </div>
 
               {/* Tarjeta de voz */}
-              <div className="absolute -right-1 bottom-8 flex w-[228px] items-center gap-3 rounded-[1.3rem] border border-line bg-white/95 px-4 py-3 shadow-lift backdrop-blur sm:-right-2 lg:-right-6">
+              <div className="relative mt-5 flex w-full items-center gap-3 rounded-[1.3rem] border border-line bg-white/95 px-4 py-3 shadow-soft backdrop-blur sm:absolute sm:-right-2 sm:bottom-8 sm:mt-0 sm:w-[228px] sm:shadow-lift lg:-right-6">
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-forest text-cream">
                   <AudioLines className="h-4.5 w-4.5" aria-hidden />
                 </span>
@@ -241,13 +236,13 @@ export default function LandingPage() {
         {/* Muro */}
         <section className="mx-auto max-w-6xl px-5 pb-8 sm:px-8 lg:pb-16">
           <div className="grid items-center gap-10 rounded-[2.5rem] border border-line bg-white p-5 sm:p-8 lg:grid-cols-2 lg:gap-16 lg:p-12">
-            <div className="relative order-2 aspect-[4/5] overflow-hidden rounded-[2rem] sm:aspect-[5/4] lg:order-1 lg:aspect-[4/5]">
-              <Image
-                src="/images/madre-e-hijo.jpg"
-                alt="Una madre pasea a su hijo a hombros junto a un molino antiguo"
-                fill
-                sizes="(min-width: 1024px) 480px, 90vw"
-                className="object-cover"
+            <div className="relative order-2 aspect-[4/5] overflow-hidden rounded-[2rem] bg-[#EFD293] sm:aspect-[5/4] lg:order-1 lg:aspect-[4/5]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/ilustraciones/familias/padres-hijos.svg"
+                alt="Ilustración de una madre y un padre con su hijo y su hija"
+                loading="lazy"
+                className="h-full w-full object-cover object-[center_38%]"
               />
             </div>
             <div className="order-1 lg:order-2">

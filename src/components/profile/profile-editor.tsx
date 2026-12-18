@@ -3,10 +3,12 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, ExternalLink, Link2, Plus, ShieldCheck, Trash2, UserPlus } from "lucide-react";
+import { Camera, ExternalLink, Link2, Plus, ShieldCheck, Sparkles, Trash2, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "@/components/avatar";
+import { AvatarPicker } from "@/components/avatar-picker";
+import { avatarLabel, defaultIllustrationKey, illustrationUrl, isAvatarKey } from "@/lib/avatars";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/primitives";
@@ -18,19 +20,36 @@ export function ProfileEditor({
   userId,
   me,
   email,
+  photoUrl: initialPhotoUrl,
 }: {
   familyId: string;
   userId: string;
   me: Person;
   email: string | null;
+  /** URL firmada de la fotografía guardada (si existe) para poder alternar sin volver a subirla. */
+  photoUrl: string | null;
 }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [savingAvatar, setSavingAvatar] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [avatarUrl, setAvatarUrl] = useState(me.avatar_url ?? null);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(initialPhotoUrl);
+  const [hasPhoto, setHasPhoto] = useState<boolean>(!!me.avatar_path);
+  const [illustration, setIllustration] = useState<string | null>(isAvatarKey(me.avatar_illustration) ? me.avatar_illustration : null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  // Avatar que se muestra ahora mismo: ilustración elegida > fotografía > ilustración automática
+  const avatarUrl = illustration
+    ? illustrationUrl(illustration)
+    : photoUrl ?? illustrationUrl(defaultIllustrationKey(me.id));
+  const avatarModeLabel = illustration
+    ? `Ilustración · ${avatarLabel(illustration) ?? "elegida"}`
+    : hasPhoto
+      ? "Tu fotografía"
+      : "Ilustración automática";
 
   const [firstName, setFirstName] = useState(me.first_name);
   const [lastName, setLastName] = useState(me.last_name ?? "");
@@ -57,10 +76,15 @@ export function ProfileEditor({
     setUploading(true);
     try {
       const path = await uploadFamilyFile(supabase, familyId, "avatars", file, file.name);
-      const { error: updErr } = await supabase.from("people").update({ avatar_path: path, show_avatar: true }).eq("id", me.id);
+      const { error: updErr } = await supabase
+        .from("people")
+        .update({ avatar_path: path, show_avatar: true, avatar_illustration: null })
+        .eq("id", me.id);
       if (updErr) throw new Error(updErr.message);
       const { data: signed } = await supabase.storage.from("raices").createSignedUrl(path, 3600);
-      setAvatarUrl(signed?.signedUrl ?? null);
+      setPhotoUrl(signed?.signedUrl ?? null);
+      setHasPhoto(true);
+      setIllustration(null);
       toast.success("Fotografía actualizada");
       router.refresh();
     } catch (err) {
@@ -79,8 +103,51 @@ export function ProfileEditor({
       toast.error("No se pudo quitar la fotografía");
       return;
     }
-    setAvatarUrl(null);
-    toast.success("Fotografía eliminada");
+    setHasPhoto(false);
+    setPhotoUrl(null);
+    toast.success("Fotografía quitada", { description: "Se usará una ilustración de la biblioteca." });
+    router.refresh();
+  }
+
+  async function chooseIllustration(key: string) {
+    setSavingAvatar(true);
+    const { error: updErr } = await supabase.from("people").update({ avatar_illustration: key }).eq("id", me.id);
+    setSavingAvatar(false);
+    if (updErr) {
+      toast.error("No se pudo elegir la ilustración", { description: updErr.message });
+      return;
+    }
+    setIllustration(key);
+    setPickerOpen(false);
+    toast.success("Ilustración elegida", {
+      description: hasPhoto ? "Tu fotografía se conserva: puedes volver a ella cuando quieras." : "Puedes cambiarla cuando quieras.",
+    });
+    router.refresh();
+  }
+
+  async function usePhoto() {
+    setSavingAvatar(true);
+    const { error: updErr } = await supabase.from("people").update({ avatar_illustration: null }).eq("id", me.id);
+    setSavingAvatar(false);
+    if (updErr) {
+      toast.error("No se pudo volver a tu fotografía", { description: updErr.message });
+      return;
+    }
+    setIllustration(null);
+    toast.success("Mostrando tu fotografía");
+    router.refresh();
+  }
+
+  async function useAutoIllustration() {
+    setSavingAvatar(true);
+    const { error: updErr } = await supabase.from("people").update({ avatar_illustration: null }).eq("id", me.id);
+    setSavingAvatar(false);
+    if (updErr) {
+      toast.error("No se pudo cambiar la ilustración", { description: updErr.message });
+      return;
+    }
+    setIllustration(null);
+    toast.success("Ilustración automática");
     router.refresh();
   }
 
@@ -140,18 +207,74 @@ export function ProfileEditor({
           {nickname && <p className="mt-0.5 font-serif text-[13.5px] italic text-stone">«{nickname}»</p>}
           <p className="mt-1.5 text-[12.5px] text-stone">{email}</p>
 
+          <p
+            className="mx-auto mt-3 inline-flex items-center gap-1.5 rounded-full bg-sage-mist px-3 py-1 text-[11.5px] font-medium text-forest-ink"
+            data-testid="avatar-mode"
+          >
+            <Sparkles className="h-3 w-3" aria-hidden /> {avatarModeLabel}
+          </p>
+
           <div className="mt-4 flex flex-col gap-2">
             <Button type="button" variant="secondary" size="sm" onClick={() => fileRef.current?.click()} loading={uploading}>
               <Camera className="h-3.5 w-3.5" aria-hidden /> Subir fotografía
             </Button>
-            {avatarUrl && (
-              <button type="button" onClick={removeAvatar} className="text-[12px] text-stone underline-offset-2 hover:text-ink hover:underline">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setPickerOpen((v) => !v)}
+              loading={savingAvatar}
+              aria-expanded={pickerOpen}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden /> {pickerOpen ? "Cerrar biblioteca" : "Elegir ilustración"}
+            </Button>
+            {illustration && hasPhoto && (
+              <button
+                type="button"
+                onClick={usePhoto}
+                disabled={savingAvatar}
+                className="text-[12px] font-medium text-forest underline-offset-2 hover:underline disabled:opacity-50"
+              >
+                Usar mi fotografía
+              </button>
+            )}
+            {illustration && !hasPhoto && (
+              <button
+                type="button"
+                onClick={useAutoIllustration}
+                disabled={savingAvatar}
+                className="text-[12px] text-stone underline-offset-2 hover:text-ink hover:underline disabled:opacity-50"
+              >
+                Volver a la ilustración automática
+              </button>
+            )}
+            {hasPhoto && (
+              <button
+                type="button"
+                onClick={removeAvatar}
+                disabled={uploading}
+                className="text-[12px] text-stone underline-offset-2 hover:text-ink hover:underline disabled:opacity-50"
+              >
                 Quitar fotografía
               </button>
             )}
           </div>
+
+          {pickerOpen && (
+            <div className="mt-4 rounded-2xl border border-line bg-cream/60 p-3 text-left">
+              <p className="mb-2 text-[12px] font-medium text-ink/80">Biblioteca de ilustraciones</p>
+              <AvatarPicker value={illustration} onPick={chooseIllustration} disabled={savingAvatar || uploading} compact />
+              <p className="mt-2 text-[11.5px] leading-relaxed text-stone">
+                {hasPhoto
+                  ? "Tu fotografía se conserva: puedes volver a ella cuando quieras."
+                  : "Elige un personaje o deja que Raíces asigne uno automáticamente."}
+              </p>
+            </div>
+          )}
+
           <p className="mt-3 text-[11.5px] leading-relaxed text-stone/80">
-            La fotografía solo se muestra si tu privacidad lo permite.
+            Tu fotografía y tu avatar solo se muestran si tu privacidad lo permite. Si no hay fotografía visible se usa
+            una ilustración de la biblioteca de Raíces.
           </p>
           <Link
             href={`/app/arbol/${me.id}`}

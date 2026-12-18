@@ -98,9 +98,18 @@ async function openSheet(page, name) {
 
 /** Añade un familiar desde la cabecera del árbol (ancla = mi propia ficha). */
 async function addRelativeFromHeader(page, { choice, first, last, gender }) {
-  await page.getByRole("button", { name: /^Añadir familiar$/i }).click();
   const dlg = page.locator('[role="dialog"]', { hasText: "Añadir un familiar" }).last();
-  await dlg.waitFor({ timeout: 8000 });
+  // Reintento breve por si el clic llega antes de que React hidrate el botón
+  let opened = false;
+  for (let attempt = 0; attempt < 4 && !opened; attempt++) {
+    await page.waitForTimeout(450);
+    await page.getByRole("button", { name: /^Añadir familiar$/i }).click();
+    opened = await dlg
+      .waitFor({ timeout: 3500 })
+      .then(() => true)
+      .catch(() => false);
+  }
+  if (!opened) throw new Error("No se abrió el diálogo de añadir familiar");
   await dlg.getByRole("button", { name: choice, exact: true }).click();
   await page.fill("#p-first", first);
   if (last) await page.fill("#p-last", last);
@@ -164,6 +173,7 @@ await scenario("Parentesco 1: crear madre y padre (sin género), editarlos y com
   // --- Añadir madre (rol explícito; género sin especificar a propósito) ---
   await page.goto(`${BASE}/app/arbol`, { waitUntil: "domcontentloaded" });
   await waitCards(page, 1);
+  await page.waitForTimeout(700);
   await addRelativeFromHeader(page, { choice: "Es su madre", first: roles.motherFirst, last: `Rol ${stamp}` });
   await waitCards(page, 2);
   ok("La madre aparece en el árbol al instante (2 tarjetas, sin recargar)");

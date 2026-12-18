@@ -54,6 +54,19 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           <section className="w-full animate-rise rounded-[2rem] border border-line bg-white p-7 shadow-soft sm:p-9">
             {status === "valid" && preview ? (
               <>
+                <div className="mb-5 flex items-center -space-x-3">
+                  {["lucia", "carlos", "carmen", "olivia"].map((k) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={k}
+                      src={`/avatars/${k}.svg`}
+                      alt=""
+                      className="h-11 w-11 rounded-full bg-cream ring-[3px] ring-white"
+                      aria-hidden
+                    />
+                  ))}
+                  <span className="pl-5 text-[12px] text-stone">Una familia, muchas historias</span>
+                </div>
                 <p className="kicker inline-flex items-center gap-2">
                   <LinkIcon className="h-3.5 w-3.5" aria-hidden /> Invitación privada
                 </p>

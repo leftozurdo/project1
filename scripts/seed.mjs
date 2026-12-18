@@ -113,31 +113,26 @@ async function main() {
     return { path, size: statSync(join(ASSETS, localRel)).size };
   }
 
-  // 4) Fotos de perfil
-  const avatarSpecs = {
-    antonio: "antonio.jpg",
-    remedios: "mujer-mayor-bn.jpg",
-    carmen: "carmen.jpg",
-    lucia: "lucia.jpg",
-    rosa: "abuela-joven-retrato.jpg",
-    maria: "nina-bn.jpg",
+  // 4) Avatares: las fichas de ejemplo usan la biblioteca de ilustraciones de Raíces.
+  //    (Las antiguas fotos de relleno de seed-assets/avatars ya no se usan como avatar;
+  //    no se borra ningún archivo y las fotografías personales de usuarios reales no se tocan.)
+  const AVATAR_BY_KEY = {
+    antonio: "antonio", remedios: "remedios", manuel: "manuel", carmen: "carmen", rosa: "rosa", jorge: "jorge",
+    lucia: "lucia", carlos: "carlos", maria: "maria", valentina: "valentina", diego: "diego",
+    olivia: "olivia", mateo: "mateo", martin: "martin", emma: "emma",
   };
-  const avatars = {};
-  for (const [key, file] of Object.entries(avatarSpecs)) {
-    avatars[key] = await upload(`avatars/${file}`, "avatars");
-  }
 
   // 5) Personas
   const peopleSpecs = {
     antonio: {
       first_name: "Antonio", last_name: "Herrera Gil", gender: "male", birth_date: "1912-03-05", death_date: "1998-11-20",
-      city: "Sevilla", country: "España", avatar_path: avatars.antonio.path, participation: "name_only",
+      city: "Sevilla", country: "España", participation: "name_only",
       bio: "Albañil y aficionado a la guitarra. Construyó con sus manos la casa de la calle Olivos.",
       created_by: null,
     },
     remedios: {
       first_name: "Remedios", last_name: "Gil Mora", gender: "female", birth_date: "1915-08-15", death_date: "2004-02-02",
-      city: "Sevilla", country: "España", avatar_path: avatars.remedios.path, participation: "name_only",
+      city: "Sevilla", country: "España", participation: "name_only",
       nickname: "Reme", bio: "Cocinera incansable y la memoria de la familia. Guardaba cartas y fotografías en una caja de hojalata.",
       created_by: null,
     },
@@ -148,7 +143,7 @@ async function main() {
     },
     carmen: {
       first_name: "Carmen", last_name: "Ruiz", gender: "female", birth_date: "1946-12-22",
-      city: "Sevilla", country: "España", phone: "+34 600 123 456", avatar_path: avatars.carmen.path,
+      city: "Sevilla", country: "España", phone: "+34 600 123 456",
       participation: "full", show_avatar: true, show_last_name: true, show_phone: false, show_location: true,
       show_social: true, allow_messages: true, allow_profile_edits: false, user_id: users.carmen.id, created_by: users.carmen.id,
       nickname: "La yaya", bio: "Maestra jubilada. Me enseñó a mi madre a hacer torrijas, y a mí me enseñó que las historias se cuentan en la cocina, con tiempo. Ahora grabo las mías para mis nietos.",
@@ -156,7 +151,7 @@ async function main() {
     },
     rosa: {
       first_name: "Rosa", last_name: "Herrera Gil", gender: "female", birth_date: "1944-01-30",
-      city: "Buenos Aires", country: "Argentina", avatar_path: avatars.rosa.path,
+      city: "Buenos Aires", country: "Argentina",
       participation: "full", show_avatar: true, show_last_name: true, show_location: true, show_social: false, show_phone: false,
       allow_messages: true, user_id: users.rosa.id, created_by: users.rosa.id,
       nickname: "Tía Rosa", bio: "Me fui a Buenos Aires con 27 años y una maleta de cartón. Aquí formé mi vida, pero mi pueblo sigue estando en cada guiso de los domingos.",
@@ -169,7 +164,7 @@ async function main() {
     },
     lucia: {
       first_name: "Lucía", last_name: "Herrera Navarro", nickname: "Lu", gender: "female", birth_date: "1987-04-09",
-      city: "Madrid", country: "España", phone: "+34 600 987 654", avatar_path: avatars.lucia.path,
+      city: "Madrid", country: "España", phone: "+34 600 987 654",
       participation: "full", show_avatar: true, show_last_name: true, show_phone: true, show_location: true, show_social: true,
       allow_messages: true, allow_profile_edits: true, user_id: users.lucia.id, created_by: users.lucia.id,
       bio: "La pequeña de los Herrera Navarro. Arquitecta en Madrid, madre de Olivia y Mateo. Guardiana oficial de las fotos del cajón de la abuela.",
@@ -184,7 +179,7 @@ async function main() {
     },
     maria: {
       first_name: "María", last_name: "Herrera Navarro", gender: "female", birth_date: "1990-06-03",
-      city: "Sevilla", country: "España", avatar_path: avatars.maria.path, participation: "photo_name",
+      city: "Sevilla", country: "España", participation: "photo_name",
       show_avatar: true, show_last_name: false, show_location: false, allow_messages: true, user_id: users.maria.id, created_by: users.maria.id,
       nickname: "Mari", bio: "Solo quiero que me reconocáis en las fotos.", social_links: [],
     },
@@ -222,6 +217,7 @@ async function main() {
       show_avatar: true, show_last_name: true, show_phone: false, show_location: false, show_social: false,
       allow_messages: false, allow_profile_edits: false,
       ...spec,
+      avatar_illustration: AVATAR_BY_KEY[key] ?? null,
     };
     const { data, error } = await db.from("people").insert(row).select("id").single();
     if (error) throw new Error(`people ${key}: ${error.message}`);
@@ -272,6 +268,25 @@ async function main() {
   for (const [key, file] of Object.entries(albumFiles)) {
     albumUp[key] = await upload(`images/${file}`, "album");
   }
+  // Ilustraciones editoriales propias: la interfaz las muestra en lugar de las
+  // fotos de relleno; las fotos originales siguen subidas a Storage, intactas.
+  const albumIllustrationByFile = {
+    "familia-antigua-grupo.jpg": "grupo",
+    "boda-antigua.jpg": "boda",
+    "madre-bebe-1900.jpg": "remedios",
+    "madre-con-bebe.jpg": "carmen-bebe",
+    "madre-e-hijo.jpg": "molino",
+    "madre-recien-nacido.jpg": "mateo",
+    "pies-bebe.jpg": "pies",
+    "abuela-con-nieta.jpg": "rosa-nieta",
+    "madre-dos-hijos.jpg": "dos-hijos",
+    "madre-bebe-bn.jpg": "madre-bebe",
+  };
+  const illustrationForPath = (path) => {
+    if (!path) return null;
+    const file = Object.keys(albumIllustrationByFile).find((name) => path.endsWith(`/${name}`) || path.endsWith(name));
+    return file ? albumIllustrationByFile[file] : null;
+  };
 
   const albumRows = [
     {
@@ -327,7 +342,7 @@ async function main() {
   ];
   const albumIds = [];
   for (const row of albumRows) {
-    const { data, error } = await db.from("album_items").insert({ family_id: fid, mime: row.kind === "image" ? "image/jpeg" : null, size_bytes: 100000, ...row }).select("id").single();
+    const { data, error } = await db.from("album_items").insert({ family_id: fid, mime: row.kind === "image" ? "image/jpeg" : null, size_bytes: 100000, ...row, illustration_key: illustrationForPath(row.storage_path) }).select("id").single();
     if (error) throw new Error(`album: ${error.message}`);
     albumIds.push(data.id);
   }
@@ -422,7 +437,7 @@ async function main() {
     recIds[r.key] = data.id;
     if (r.photos?.length) {
       await db.from("recording_photos").insert(
-        r.photos.map((pk, i) => ({ recording_id: data.id, family_id: fid, storage_path: albumUp[pk].path, sort: i })),
+        r.photos.map((pk, i) => ({ recording_id: data.id, family_id: fid, storage_path: albumUp[pk].path, illustration_key: illustrationForPath(albumUp[pk].path), sort: i })),
       );
     }
   }
@@ -497,7 +512,7 @@ async function main() {
     if (spec.media?.length) {
       await db.from("post_media").insert(
         spec.media.map((m, i) => ({
-          post_id: post.id, family_id: fid, storage_path: albumUp[m.key].path, kind: m.kind, mime: m.mime, size_bytes: m.size, sort: i,
+          post_id: post.id, family_id: fid, storage_path: albumUp[m.key].path, illustration_key: illustrationForPath(albumUp[m.key].path), kind: m.kind, mime: m.mime, size_bytes: m.size, sort: i,
         })),
       );
     }
