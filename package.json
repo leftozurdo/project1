@@ -12,6 +12,7 @@
     "tour": "node scripts/tour.mjs",
     "tour:mobile": "node scripts/tour-mobile.mjs",
     "e2e": "node scripts/e2e.mjs",
+    "e2e:fixes": "node scripts/e2e-fixes.mjs",
     "e2e:voice": "node scripts/e2e-voice.mjs"
   },
   "dependencies": {

@@ -60,7 +60,10 @@ export function LoginForm({ next, showDemo }: { next?: string; showDemo?: boolea
 
       <p className="mt-8 text-center text-[14px] text-stone">
         ¿Aún no tienes cuenta?{" "}
-        <Link href="/registro" className="font-medium text-forest underline-offset-4 hover:underline">
+        <Link
+          href={next ? `/registro?next=${encodeURIComponent(next)}` : "/registro"}
+          className="font-medium text-forest underline-offset-4 hover:underline"
+        >
           Crear la de tu familia
         </Link>
       </p>

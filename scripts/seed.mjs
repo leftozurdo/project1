@@ -246,8 +246,11 @@ async function main() {
     ["parent", "lucia", "olivia"], ["parent", "diego", "olivia"],
     ["parent", "lucia", "mateo"], ["parent", "diego", "mateo"],
   ];
+  // El rol de la relación (madre / padre / pareja) se guarda explícitamente
+  const roleOf = (kind, a) =>
+    kind === "partner" ? "partner" : peopleSpecs[a]?.gender === "female" ? "mother" : peopleSpecs[a]?.gender === "male" ? "father" : "parent";
   const { error: relError } = await db.from("relationships").insert(
-    rels.map(([kind, a, b]) => ({ family_id: fid, kind, from_person: P[a], to_person: P[b], created_by: users.lucia.id })),
+    rels.map(([kind, a, b]) => ({ family_id: fid, kind, role: roleOf(kind, a), from_person: P[a], to_person: P[b], created_by: users.lucia.id })),
   );
   if (relError) throw relError;
   console.log("  ✓ relaciones");

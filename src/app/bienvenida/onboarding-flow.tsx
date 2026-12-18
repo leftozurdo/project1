@@ -26,15 +26,27 @@ import { cn } from "@/lib/utils";
 type Mode = "choice" | "create" | "join" | "claim" | "participation";
 type PersonLite = { id: string; first_name: string; last_name: string | null; birth_date: string | null; user_id: string | null };
 
-export function OnboardingFlow({ userId, firstName, initialCode }: { userId: string; firstName: string; initialCode?: string | null }) {
+export function OnboardingFlow({
+  userId,
+  firstName,
+  initialCode,
+  initialFamily,
+}: {
+  userId: string;
+  firstName: string;
+  initialCode?: string | null;
+  /** Ya se unió a una familia (p. ej. aceptó una invitación): arranca en el paso de elegir ficha */
+  initialFamily?: { id: string; name: string; unclaimed: PersonLite[] } | null;
+}) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
-  const [mode, setMode] = useState<Mode>(initialCode ? "join" : "choice");
+  const [mode, setMode] = useState<Mode>(initialFamily ? "claim" : initialCode ? "join" : "choice");
   const [familyName, setFamilyName] = useState("");
+  const [joinedFamilyName] = useState(initialFamily?.name ?? null);
   const [joinCode, setJoinCode] = useState((initialCode ?? "").toUpperCase().slice(0, 12));
-  const [familyId, setFamilyId] = useState<string | null>(null);
+  const [familyId, setFamilyId] = useState<string | null>(initialFamily?.id ?? null);
   const [personId, setPersonId] = useState<string | null>(null);
-  const [unclaimed, setUnclaimed] = useState<PersonLite[]>([]);
+  const [unclaimed, setUnclaimed] = useState<PersonLite[]>(initialFamily?.unclaimed ?? []);
   const [participation, setParticipation] = useState<Participation>("full");
   const [busy, setBusy] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -279,8 +291,9 @@ export function OnboardingFlow({ userId, firstName, initialCode }: { userId: str
                   ¿Eres tú alguna de estas personas?
                 </h1>
                 <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-stone">
-                  Seguramente alguien ya te incluyó en el árbol familiar. Si te reconoces, elige tu ficha
-                  para gestionar tu perfil y tu privacidad. Si no, crea una nueva.
+                  {joinedFamilyName
+                    ? `Ya formas parte de «${joinedFamilyName}». Seguramente alguien ya te incluyó en el árbol: si te reconoces, elige tu ficha. Si no, crea una nueva.`
+                    : "Seguramente alguien ya te incluyó en el árbol familiar. Si te reconoces, elige tu ficha para gestionar tu perfil y tu privacidad. Si no, crea una nueva."}
                 </p>
 
                 <div className="mt-7 space-y-2.5">

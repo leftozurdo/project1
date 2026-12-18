@@ -2,15 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Link2, Plus, Trash2 } from "lucide-react";
+import { Link2, Loader2, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/primitives";
 import { Field, Input, Textarea } from "@/components/ui/input";
-import type { Person, SocialLink } from "@/lib/types";
+import { childWord } from "@/lib/genealogy";
+import type { Person, RelationshipRole, SocialLink } from "@/lib/types";
 
-type RelationChoice = "parent" | "child" | "partner";
+type RelationChoice = "mother" | "father" | "child" | "partner";
+
+export type PersonAnchor = { id: string; name: string; parentRole?: RelationshipRole };
 
 export function PersonDialog({
   open,
@@ -26,7 +29,7 @@ export function PersonDialog({
   onOpenChange: (v: boolean) => void;
   familyId: string;
   person?: Person | null;
-  anchor?: { id: string; name: string } | null;
+  anchor?: PersonAnchor | null;
   userId: string;
   defaultRelation?: RelationChoice;
   onSaved?: () => void;
@@ -35,6 +38,7 @@ export function PersonDialog({
   const supabase = useMemo(() => createClient(), []);
   const editing = !!person;
   const [saving, setSaving] = useState(false);
+  const [loadingPerson, setLoadingPerson] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [firstName, setFirstName] = useState("");
@@ -49,23 +53,50 @@ export function PersonDialog({
   const [bio, setBio] = useState("");
   const [links, setLinks] = useState<SocialLink[]>([]);
   const [relation, setRelation] = useState<RelationChoice>(defaultRelation);
+  // Rol que tendrá la persona ancla respecto a la ficha nueva (se elige, no se deduce del género)
+  const [ownParentRole, setOwnParentRole] = useState<"mother" | "father" | "parent">("parent");
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setLoadingPerson(false);
+      return;
+    }
     setError(null);
     setRelation(defaultRelation);
+    setOwnParentRole(anchor?.parentRole === "mother" || anchor?.parentRole === "father" ? anchor.parentRole : "parent");
     if (person) {
-      setFirstName(person.first_name === "Perfil reservado" ? "" : person.first_name ?? "");
-      setLastName(person.last_name ?? "");
-      setNickname(person.nickname ?? "");
-      setGender(person.gender ?? "__none");
-      setBirthDate(person.birth_date ?? "");
-      setDeathDate(person.death_date ?? "");
-      setCity(person.city ?? "");
-      setCountry(person.country ?? "");
-      setPhone(person.phone ?? "");
-      setBio(person.bio ?? "");
-      setLinks(Array.isArray(person.social_links) ? person.social_links : []);
+      const apply = (src: Partial<Person>) => {
+        setFirstName(src.first_name === "Perfil reservado" ? "" : src.first_name ?? "");
+        setLastName(src.last_name ?? "");
+        setNickname(src.nickname ?? "");
+        setGender(src.gender ?? "__none");
+        setBirthDate(src.birth_date ?? "");
+        setDeathDate(src.death_date ?? "");
+        setCity(src.city ?? "");
+        setCountry(src.country ?? "");
+        setPhone(src.phone ?? "");
+        setBio(src.bio ?? "");
+        setLinks(Array.isArray(src.social_links) ? src.social_links : []);
+      };
+      // La vista people_visible enmascara datos de fichas con privacidad mínima: al editar
+      // cargamos la fila completa (RLS permite leerla a quien puede editarla) para no
+      // mostrar valores vacíos ni sobrescribirlos al guardar. Mientras llega, el formulario
+      // no se muestra para evitar que se escriba sobre datos que luego se reemplazarían.
+      setLoadingPerson(true);
+      let cancelled = false;
+      supabase
+        .from("people")
+        .select("*")
+        .eq("id", person.id)
+        .maybeSingle()
+        .then(({ data }: { data: Partial<Person> | null }) => {
+          if (cancelled) return;
+          if (data) apply({ ...person, ...data });
+          setLoadingPerson(false);
+        });
+      return () => {
+        cancelled = true;
+      };
     } else {
       setFirstName("");
       setLastName("");
@@ -132,12 +163,15 @@ export function PersonDialog({
         return;
       }
       if (anchor) {
-        const rel =
-          relation === "parent"
-            ? { kind: "parent", from_person: data.id, to_person: anchor.id }
-            : relation === "child"
-              ? { kind: "parent", from_person: anchor.id, to_person: data.id }
-              : { kind: "partner", from_person: anchor.id, to_person: data.id };
+        // El rol (madre / padre / pareja) se guarda en la relación, no se deduce del género
+        let rel: { kind: "parent" | "partner"; role: RelationshipRole; from_person: string; to_person: string };
+        if (relation === "mother" || relation === "father") {
+          rel = { kind: "parent", role: relation, from_person: data.id, to_person: anchor.id };
+        } else if (relation === "child") {
+          rel = { kind: "parent", role: ownParentRole, from_person: anchor.id, to_person: data.id };
+        } else {
+          rel = { kind: "partner", role: "partner", from_person: anchor.id, to_person: data.id };
+        }
         const { error: relError } = await supabase
           .from("relationships")
           .insert({ ...rel, family_id: familyId, created_by: userId });
@@ -155,12 +189,22 @@ export function PersonDialog({
   }
 
   const relationLabel = anchor
-    ? relation === "parent"
-      ? `Es progenitor de ${anchor.name}`
-      : relation === "child"
-        ? `Es hijo/a de ${anchor.name}`
-        : `Es pareja de ${anchor.name}`
+    ? relation === "mother"
+      ? `Es la madre de ${anchor.name}`
+      : relation === "father"
+        ? `Es el padre de ${anchor.name}`
+        : relation === "child"
+          ? `Es ${childWord(gender === "__none" ? null : (gender as Person["gender"]))} de ${anchor.name}`
+          : `Es pareja de ${anchor.name}`
     : "";
+  const childLabel =
+    gender === "female" ? "Es su hija" : gender === "male" ? "Es su hijo" : "Es su hijo/a";
+  const relationOptions: { value: RelationChoice; label: string }[] = [
+    { value: "mother", label: "Es su madre" },
+    { value: "father", label: "Es su padre" },
+    { value: "child", label: childLabel },
+    { value: "partner", label: "Es su pareja" },
+  ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -173,18 +217,17 @@ export function PersonDialog({
         }
         className="max-w-2xl"
       >
+        {editing && loadingPerson ? (
+          <div className="flex items-center justify-center gap-2 py-12 text-[13.5px] text-stone" role="status">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Cargando ficha…
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="space-y-5 pb-1">
           {!editing && anchor && (
             <div className="rounded-2xl border border-line bg-white p-4">
               <Field label={`¿Qué relación tiene con ${anchor.name}?`}>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {(
-                    [
-                      { value: "parent", label: "Es su madre / padre" },
-                      { value: "child", label: "Es su hijo / hija" },
-                      { value: "partner", label: "Es su pareja" },
-                    ] as { value: RelationChoice; label: string }[]
-                  ).map((opt) => (
+                <div className="grid grid-cols-2 gap-2">
+                  {relationOptions.map((opt) => (
                     <button
                       key={opt.value}
                       type="button"
@@ -201,6 +244,34 @@ export function PersonDialog({
                   ))}
                 </div>
               </Field>
+              {relation === "child" && (
+                <div className="mt-3 rounded-xl bg-sand/50 p-3">
+                  <p className="text-[12.5px] text-stone">¿Qué es {anchor.name} para la persona nueva?</p>
+                  <div role="group" aria-label="Parentesco de la persona ancla con la nueva" className="mt-2 grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { value: "mother", label: "Madre" },
+                        { value: "father", label: "Padre" },
+                        { value: "parent", label: "Sin especificar" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setOwnParentRole(opt.value)}
+                        aria-pressed={ownParentRole === opt.value}
+                        className={`rounded-lg border px-2 py-2 text-[12.5px] font-medium transition-colors ${
+                          ownParentRole === opt.value
+                            ? "border-forest bg-forest text-cream"
+                            : "border-line bg-white text-ink hover:border-sage"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <p className="mt-2 text-[12px] text-stone">{relationLabel}</p>
             </div>
           )}
@@ -215,7 +286,7 @@ export function PersonDialog({
             <Field label="Apodo familiar" htmlFor="p-nick">
               <Input id="p-nick" value={nickname} onChange={(e) => setNickname(e.target.value)} maxLength={80} placeholder="La yaya, Tito…" />
             </Field>
-            <Field label="Género" hint="Se usa para mostrar «abuela» o «abuelo», «hija» o «hijo».">
+            <Field label="Género" hint="Es un dato de identidad, no cambia el parentesco. Solo decide palabras como «abuela/abuelo» o «hija/hijo».">
               <Select value={gender} onValueChange={setGender}>
                 <SelectTrigger><SelectValue placeholder="Sin especificar" /></SelectTrigger>
                 <SelectContent>
@@ -306,6 +377,7 @@ export function PersonDialog({
             <Button type="submit" loading={saving}>{editing ? "Guardar cambios" : "Añadir al árbol"}</Button>
           </div>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );

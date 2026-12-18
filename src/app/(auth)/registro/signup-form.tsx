@@ -9,7 +9,7 @@ import { signUpAction, type AuthState } from "@/app/(auth)/actions";
 
 const initialState: AuthState = {};
 
-export function SignupForm() {
+export function SignupForm({ next }: { next?: string }) {
   const [state, formAction, pending] = useActionState(signUpAction, initialState);
 
   return (
@@ -17,11 +17,13 @@ export function SignupForm() {
       <p className="kicker">Empezamos por ti</p>
       <h1 className="mt-3 font-serif text-[2.4rem] leading-[1.05] text-ink">Crear tu cuenta</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-stone">
-        Solo necesitas tu nombre, un correo y una contraseña. El siguiente paso será crear vuestra
-        familia o unirte a una que ya exista.
+        {next?.startsWith("/invitacion/")
+          ? "Solo necesitas tu nombre, un correo y una contraseña. Después podrás aceptar la invitación y unirte a tu familia."
+          : "Solo necesitas tu nombre, un correo y una contraseña. El siguiente paso será crear vuestra familia o unirte a una que ya exista."}
       </p>
 
       <form action={formAction} className="mt-7 space-y-4">
+        {next && <input type="hidden" name="next" value={next} />}
         {state.error && (
           <div
             role="alert"
@@ -74,7 +76,10 @@ export function SignupForm() {
 
       <p className="mt-7 text-center text-[14px] text-stone">
         ¿Ya tienes cuenta?{" "}
-        <Link href="/entrar" className="font-medium text-forest underline-offset-4 hover:underline">
+        <Link
+          href={next ? `/entrar?next=${encodeURIComponent(next)}` : "/entrar"}
+          className="font-medium text-forest underline-offset-4 hover:underline"
+        >
           Entrar
         </Link>
       </p>

@@ -31,14 +31,20 @@ export interface FamilyInvite {
   id: string;
   family_id: string;
   code: string;
+  /** Token largo y no adivinable que viaja en el enlace de invitación */
+  token: string;
   email: string | null;
+  label: string | null;
   role: FamilyRole;
   invited_by: string | null;
   created_at: string;
   expires_at: string | null;
   accepted_by: string | null;
   accepted_at: string | null;
+  revoked_at: string | null;
 }
+
+export type RelationshipRole = "mother" | "father" | "parent" | "partner";
 
 export interface SocialLink {
   label: string;
@@ -98,6 +104,8 @@ export interface Relationship {
   id: string;
   family_id: string;
   kind: "parent" | "partner";
+  /** Para `parent`: madre, padre o sin especificar. Para `partner`: pareja. */
+  role: RelationshipRole;
   from_person: string;
   to_person: string;
   created_by: string | null;

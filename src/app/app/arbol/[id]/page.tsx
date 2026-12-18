@@ -12,10 +12,11 @@ import {
   Users,
 } from "lucide-react";
 import { getFamilyContext, signPaths } from "@/lib/data";
-import { kinshipLabel } from "@/lib/genealogy";
+import { kinshipLabel, parentRoleTag } from "@/lib/genealogy";
 import { Avatar } from "@/components/avatar";
 import { Badge } from "@/components/ui/misc";
 import { PersonEditButton } from "@/components/tree/person-edit-button";
+import { PersonRelationsButton } from "@/components/tree/person-relations-button";
 import { formatDuration, formatLongDate, formatShortDate, lifespan, safeExternalUrl } from "@/lib/utils";
 import type { AlbumItem, Recording } from "@/lib/types";
 
@@ -90,11 +91,16 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
     );
   }
 
-  const relationGroups: { title: string; list: typeof ctx.people }[] = [
-    { title: "Madre / Padre", list: parents },
+  // Rol explícito de cada progenitor (madre / padre / sin especificar): no depende del género
+  const parentRoles: Record<string, (typeof ctx.relationships)[number]["role"]> = {};
+  for (const r of ctx.relationships) {
+    if (r.kind === "parent" && r.to_person === person.id) parentRoles[r.from_person] = r.role;
+  }
+  const relationGroups: { title: string; list: typeof ctx.people; roles?: Record<string, (typeof ctx.relationships)[number]["role"]> }[] = [
+    { title: "Padres", list: parents, roles: parentRoles },
     { title: "Pareja", list: partners },
-    { title: "Hermanos", list: siblings },
-    { title: "Hijos", list: children },
+    { title: "Hermanos y hermanas", list: siblings },
+    { title: "Hijos e hijas", list: children },
   ].filter((g) => g.list.length > 0);
 
   return (
@@ -162,6 +168,15 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                   ))}
                   {canEdit && (
                     <PersonEditButton person={person} familyId={ctx.family.id} userId={ctx.user.id} />
+                  )}
+                  {(ctx.role === "admin" || isSelf || person.user_id === null) && (
+                    <PersonRelationsButton
+                      person={person}
+                      people={ctx.people}
+                      relationships={ctx.relationships}
+                      userId={ctx.user.id}
+                      canEdit={ctx.role === "admin" || isSelf || person.user_id === null}
+                    />
                   )}
                 </div>
               </div>
@@ -262,8 +277,13 @@ export default async function PersonPage({ params }: { params: Promise<{ id: str
                         >
                           <Avatar name={rel!.first_name} src={rel!.avatar_url} size="sm" />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13.5px] font-medium text-ink">
-                              {rel!.first_name} {rel!.last_name ?? ""}
+                            <span className="flex items-center gap-2 truncate text-[13.5px] font-medium text-ink">
+                              <span className="truncate">{rel!.first_name} {rel!.last_name ?? ""}</span>
+                              {group.roles?.[rel!.id] && (
+                                <span className="shrink-0 rounded-full bg-sand px-2 py-0.5 text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink/70">
+                                  {parentRoleTag(group.roles[rel!.id])}
+                                </span>
+                              )}
                             </span>
                             <span className="block truncate text-[11.5px] text-stone">
                               {kinshipLabel(ctx.me?.id, rel!.id, ctx.people, ctx.relationships)}

@@ -17,7 +17,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { PersonDialog } from "./person-dialog";
+import { PersonDialog, type PersonAnchor } from "./person-dialog";
 import { RelationsDialog } from "./relations-dialog";
 import { TreeCanvas } from "./tree-canvas";
 import { Avatar } from "@/components/avatar";
@@ -28,9 +28,10 @@ import { kinshipLabel, type TreeLayout } from "@/lib/genealogy";
 import type { Person, Relationship } from "@/lib/types";
 import { cn, displayName, formatLongDate, lifespan, safeExternalUrl } from "@/lib/utils";
 
+type RelationChoice = "mother" | "father" | "child" | "partner";
 type DialogState =
   | { open: false }
-  | { open: true; person: Person | null; anchor: { id: string; name: string } | null; relation: "parent" | "child" | "partner" };
+  | { open: true; person: Person | null; anchor: PersonAnchor | null; relation: RelationChoice };
 
 function normalize(s: string) {
   return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -97,9 +98,14 @@ export function TreeExperience({
     if (window.innerWidth < 1024) setSheetOpen(false);
   }
 
-  function openAdd(person: Person | null, relation: "parent" | "child" | "partner" = "child") {
+  function openAdd(person: Person | null, relation: RelationChoice = "child") {
     setSheetOpen(false);
-    setDialog({ open: true, person: null, anchor: person ? { id: person.id, name: person.first_name } : null, relation });
+    // Si la persona ya tiene un rol como madre/padre, se reutiliza al añadirle un hijo/a
+    const knownRole = person
+      ? relationships.find((r) => r.kind === "parent" && r.from_person === person.id && (r.role === "mother" || r.role === "father"))?.role
+      : undefined;
+    const anchor: PersonAnchor | null = person ? { id: person.id, name: person.first_name, parentRole: knownRole } : null;
+    setDialog({ open: true, person: null, anchor, relation });
   }
 
   function openEdit(person: Person) {
@@ -134,7 +140,7 @@ export function TreeExperience({
               <Crosshair className="h-4 w-4" aria-hidden /> Centrar en mí
             </Button>
           )}
-          <Button size="sm" onClick={() => openAdd(defaultAnchor, meId && defaultAnchor?.id === meId ? "parent" : "child")}>
+          <Button size="sm" onClick={() => openAdd(defaultAnchor, "child")}>
             <UserPlus className="h-4 w-4" aria-hidden /> Añadir familiar
           </Button>
         </div>

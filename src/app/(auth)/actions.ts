@@ -9,9 +9,9 @@ export interface AuthState {
   message?: string;
 }
 
-function safeNext(next: FormDataEntryValue | null | undefined) {
+function safeNext(next: FormDataEntryValue | null | undefined, fallback = "/app") {
   const value = typeof next === "string" ? next : "";
-  return value.startsWith("/") && !value.startsWith("//") ? value : "/app";
+  return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
 }
 
 export async function signInAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
@@ -34,6 +34,8 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
   const accept = formData.get("accept");
+  // Si viene de una invitación (/invitacion/<token>), volvemos ahí tras confirmar el correo
+  const next = safeNext(formData.get("next"), "/bienvenida");
 
   if (displayName.length < 2) return { error: "Escribe tu nombre para que tu familia te reconozca." };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "El correo no parece válido." };
@@ -48,7 +50,7 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
     password,
     options: {
       data: { display_name: displayName },
-      emailRedirectTo: `${origin}/auth/callback?next=/bienvenida`,
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
 
@@ -60,7 +62,7 @@ export async function signUpAction(_prev: AuthState, formData: FormData): Promis
   }
 
   if (data.session) {
-    redirect("/bienvenida");
+    redirect(next);
   }
 
   // Confirmación de correo activada en el proyecto: el usuario debe abrir el enlace

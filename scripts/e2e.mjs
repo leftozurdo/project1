@@ -122,7 +122,7 @@ await scenario("Árbol genealógico: añadir familiar, buscarlo y editarlo", asy
   (await page.locator("[data-tree-card]").count()) === 1 ? ok("Árbol inicial con la ficha propia") : fail("El árbol inicial no tiene 1 persona");
 
   await page.getByRole("button", { name: /Añadir familiar/i }).first().click();
-  await page.getByRole("button", { name: /Es su madre \/ padre/i }).click();
+  await page.getByRole("button", { name: "Es su madre", exact: true }).click();
   await page.fill("#p-first", "Rosa");
   await page.fill("#p-last", "Prueba");
   await page.getByRole("button", { name: "Añadir al árbol" }).click();
@@ -143,7 +143,7 @@ await scenario("Árbol genealógico: añadir familiar, buscarlo y editarlo", asy
   (await page.getByRole("button", { name: /Editar relaciones/i }).count()) > 0 ? ok("Panel de persona con acciones") : fail("No se abre el panel de la persona");
   await page.getByRole("button", { name: /Editar relaciones/i }).click();
   await page.waitForTimeout(600);
-  (await page.getByText(/es su hijo \/ hija/i).count()) > 0 ? ok("Relación madre → hija visible en el editor") : fail("La relación creada no aparece en el editor");
+  (await page.getByText(/es su hijo/i).count()) > 0 ? ok("Relación madre → hijo/a visible en el editor") : fail("La relación creada no aparece en el editor");
   await page.keyboard.press("Escape");
 
   // Guardar relación extra: pareja de Rosa

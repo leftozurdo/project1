@@ -31,6 +31,8 @@ async function signIn(email, password = "raices-demo") {
 }
 
 async function main() {
+  let outsider = null;
+  let outsiderReady = false;
   const carmen = await signIn("carmen@raices.app");
   const carlos = await signIn("carlos@raices.app");
   const lucia = await signIn("demo@raices.app");
@@ -117,9 +119,10 @@ async function main() {
 
   // 7) Usuario de otra familia: no ve nada de los Herrera
   const outsiderEmail = `outsider-${Date.now()}@raices.test`;
-  const outsider = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+  outsider = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: signedUp, error: signErr } = await outsider.auth.signUp({ email: outsiderEmail, password: "raices-demo-2", options: { data: { display_name: "Ajeno" } } });
   if (!signErr && signedUp.session) {
+    outsiderReady = true;
     const fam = (await lucia.from("families").select("id").eq("name", "Familia Herrera").maybeSingle()).data;
     for (const [table, col] of [["people", "family_id"], ["posts", "family_id"], ["recordings", "family_id"], ["album_items", "family_id"], ["families", "id"]]) {
       const { data } = await outsider.from(table).select("*").eq(col, fam.id);
@@ -131,8 +134,6 @@ async function main() {
     // Ni insertar en una familia ajena
     const { error: insErr } = await outsider.from("posts").insert({ family_id: fam.id, author_user: signedUp.user.id, body: "intrusión", audience: "family" });
     check("Otra familia NO puede publicar en el muro de los Herrera", !!insErr, insErr?.message?.slice(0, 60));
-    // Limpieza de la cuenta de prueba
-    await outsider.rpc("delete_my_account");
   } else {
     console.log("(omitido) no se pudo crear el usuario externo de prueba:", signErr?.message ?? "sin sesión (confirmación de correo activada)");
   }
@@ -140,6 +141,122 @@ async function main() {
   // 8) Grupo con persona que no acepta mensajes
   const { error: blockedGroup } = await lucia.rpc("create_group_conversation", { p_title: "Prueba", p_members: [] });
   check("Grupo vacío rechazado", !!blockedGroup);
+
+  // 9) Roles de parentesco: solo quien puede editar la relación, y sin efectos colaterales
+  const { data: famRow } = await lucia.from("families").select("id, invite_code").eq("name", "Familia Herrera").maybeSingle();
+  const famId = famRow.id;
+  const { data: relsBefore } = await lucia.from("relationships").select("id, kind, role, from_person, to_person").eq("family_id", famId);
+  const motherRel = (relsBefore ?? []).find((r) => r.kind === "parent" && r.to_person === luciaId && r.role === "mother");
+  check("Lucía tiene una relación con rol explícito 'mother' (Carmen)", !!motherRel);
+  if (motherRel) {
+    const { data: carlosUpd } = await carlos.from("relationships").update({ role: "father" }).eq("id", motherRel.id).select("id");
+    const { data: afterCarlos } = await lucia.from("relationships").select("role").eq("id", motherRel.id).single();
+    check("Un miembro ajeno a la relación NO puede cambiar su parentesco", (carlosUpd ?? []).length === 0 && afterCarlos?.role === "mother", `filas: ${(carlosUpd ?? []).length}`);
+
+    const { data: luciaUpd, error: luciaErr } = await lucia.from("relationships").update({ role: "father" }).eq("id", motherRel.id).select("id");
+    check("Un administrador SÍ puede corregir el parentesco", !luciaErr && (luciaUpd ?? []).length === 1, luciaErr?.message ?? "");
+    const { data: relsAfter } = await lucia.from("relationships").select("id, role").eq("family_id", famId);
+    const othersUnchanged = (relsBefore ?? []).filter((r) => r.id !== motherRel.id).every((r) => (relsAfter ?? []).find((x) => x.id === r.id)?.role === r.role);
+    const countSame = (relsAfter ?? []).length === (relsBefore ?? []).length;
+    check("Cambiar un parentesco no altera las demás relaciones", othersUnchanged && countSame, `${(relsAfter ?? []).length} relaciones`);
+    await lucia.from("relationships").update({ role: "mother" }).eq("id", motherRel.id);
+  }
+
+  // 10) Invitaciones por enlace: tokens en servidor, sin acceso público y con caducidad/revocación
+  const { data: anonInv } = await anonClient.from("family_invites").select("*").limit(1);
+  check("Anónimo no puede leer family_invites", (anonInv ?? []).length === 0);
+  const { error: anonCreateInv } = await anonClient.rpc("create_family_invite", { p_family: famId });
+  check("Anónimo NO puede crear invitaciones", !!anonCreateInv, anonCreateInv?.message?.slice(0, 60));
+  const { error: memberCreateInv } = await carlos.rpc("create_family_invite", { p_family: famId });
+  check("Un miembro (no administrador) NO puede crear invitaciones", !!memberCreateInv, memberCreateInv?.message?.slice(0, 60));
+  const { data: memberInv } = await carlos.from("family_invites").select("*").limit(1);
+  check("Un miembro (no administrador) no puede listar invitaciones", (memberInv ?? []).length === 0);
+
+  const { data: inv1, error: invErr } = await lucia.rpc("create_family_invite", { p_family: famId, p_email: null, p_expires_days: 7, p_label: "prueba-seguridad" });
+  const token1 = inv1?.[0]?.invite_token;
+  check("Administradora crea una invitación con token largo", !invErr && (token1 ?? "").length >= 40, invErr?.message ?? `${(token1 ?? "").length} caracteres`);
+  const { data: inv2 } = await lucia.rpc("create_family_invite", { p_family: famId, p_email: null, p_expires_days: 7, p_label: "prueba-seguridad" });
+  check("Pedir otra invitación abierta devuelve la misma (sin duplicados)", inv2?.[0]?.invite_token === token1);
+
+  const { data: preview, error: previewErr } = await anonClient.rpc("get_invite_preview", { p_token: token1 });
+  const p0 = preview?.[0];
+  const previewKeys = p0 ? Object.keys(p0).sort().join(",") : "";
+  check(
+    "La vista previa anónima muestra solo lo imprescindible",
+    !previewErr && p0?.family_name === "Familia Herrera" && p0?.status === "valid" && previewKeys === "expires_at,family_name,inviter_name,role,status",
+    previewKeys,
+  );
+  const { data: previewBad } = await anonClient.rpc("get_invite_preview", { p_token: "0".repeat(64) });
+  check("La vista previa con token inventado no devuelve datos", (previewBad ?? []).length === 0);
+
+  const { data: memberRevoke } = await carlos.from("family_invites").update({ revoked_at: new Date().toISOString() }).eq("token", token1).select("id");
+  const { data: invStill } = await lucia.from("family_invites").select("revoked_at").eq("token", token1).single();
+  check("Un miembro NO puede revocar invitaciones", (memberRevoke ?? []).length === 0 && invStill?.revoked_at === null);
+
+  // Invitación atada a un correo concreto
+  const emailTarget = `solo-${Date.now()}@raices.test`;
+  const { data: invEmail } = await lucia.rpc("create_family_invite", { p_family: famId, p_email: emailTarget, p_expires_days: 3, p_label: null });
+  const emailToken = invEmail?.[0]?.invite_token;
+  check("Invitación con correo asociado creada", !!emailToken);
+  if (outsiderReady && emailToken) {
+    const { error: wrongEmail } = await outsider.rpc("accept_family_invite", { p_token: emailToken });
+    check("Invitación por correo: otra cuenta NO puede aceptarla", !!wrongEmail, wrongEmail?.message?.slice(0, 60));
+  }
+
+  // Caducidad
+  await lucia.from("family_invites").update({ expires_at: new Date(Date.now() - 3600_000).toISOString() }).eq("token", token1);
+  if (outsiderReady) {
+    const { error: expiredErr } = await outsider.rpc("accept_family_invite", { p_token: token1 });
+    check("Invitación caducada: el servidor rechaza aceptarla", !!expiredErr && /caducad/i.test(expiredErr.message), expiredErr?.message?.slice(0, 60));
+  }
+  // Revocación
+  await lucia.from("family_invites").update({ revoked_at: new Date().toISOString() }).eq("token", token1);
+  if (outsiderReady) {
+    const { error: revokedErr } = await outsider.rpc("accept_family_invite", { p_token: token1 });
+    check("Invitación revocada: el servidor rechaza aceptarla", !!revokedErr && /revocad/i.test(revokedErr.message), revokedErr?.message?.slice(0, 60));
+  }
+  const { error: bogusErr } = await (outsiderReady ? outsider : anonClient).rpc("accept_family_invite", { p_token: "0".repeat(64) });
+  check("Token inventado rechazado al aceptar", !!bogusErr);
+
+  // Aceptación válida por un usuario real
+  const { data: invOpen } = await lucia.rpc("create_family_invite", { p_family: famId, p_email: null, p_expires_days: 7, p_label: "aceptacion-prueba" });
+  const token2 = invOpen?.[0]?.invite_token;
+  check("Tras revocar/caducar se puede crear un enlace nuevo", !!token2 && token2 !== token1);
+  if (outsiderReady && token2) {
+    const { data: joinedFam, error: joinErr } = await outsider.rpc("accept_family_invite", { p_token: token2 });
+    check("Token válido: el servidor une al usuario a la familia correcta", !joinErr && joinedFam === famId, joinErr?.message ?? "");
+    const { data: memRows } = await outsider.from("family_members").select("family_id").eq("user_id", signedUp.user.id);
+    check("Tras aceptar, el usuario pertenece a esa familia", (memRows ?? []).length === 1 && memRows[0].family_id === famId);
+    const { data: invRow } = await lucia.from("family_invites").select("accepted_at, accepted_by").eq("token", token2).single();
+    check("La invitación queda marcada como aceptada", !!invRow?.accepted_at && invRow.accepted_by === signedUp.user.id);
+    const { error: reuseErr } = await carlos.rpc("accept_family_invite", { p_token: token2 });
+    check("Un enlace ya utilizado no lo puede usar otra persona", !!reuseErr, reuseErr?.message?.slice(0, 60));
+    const { data: previewUsed } = await anonClient.rpc("get_invite_preview", { p_token: token2 });
+    check("Vista previa de enlace usado: estado 'accepted' y sin nombre de familia", previewUsed?.[0]?.status === "accepted" && previewUsed?.[0]?.family_name === null);
+  }
+  // Limpieza: revocar la invitación por correo y borrar la cuenta externa de prueba
+  if (emailToken) await lucia.from("family_invites").update({ revoked_at: new Date().toISOString() }).eq("token", emailToken);
+  if (outsiderReady) await outsider.rpc("delete_my_account");
+
+  // 11) Código familiar manual: solo administradores y se puede invalidar
+  const { error: carlosRegen } = await carlos.rpc("regenerate_family_code", { p_family: famId });
+  const { data: famNow } = await lucia.from("families").select("invite_code").eq("id", famId).single();
+  check("Un miembro NO puede renovar el código familiar", !!carlosRegen && famNow?.invite_code === famRow.invite_code, carlosRegen?.message?.slice(0, 60) ?? "");
+  {
+    const tmpEmail = `tmp-${Date.now()}@raices.test`;
+    const tmp = createClient(url, anon, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: up } = await tmp.auth.signUp({ email: tmpEmail, password: "raices-demo-2", options: { data: { display_name: "Tmp" } } });
+    if (up?.session) {
+      const { data: tmpFam, error: tmpErr } = await tmp.rpc("create_family", { p_name: "Familia Temporal" });
+      const { data: oldCode } = await tmp.from("families").select("invite_code").eq("id", tmpFam).maybeSingle();
+      const { data: newCode, error: regenErr } = await tmp.rpc("regenerate_family_code", { p_family: tmpFam });
+      const { data: afterCode } = await tmp.from("families").select("invite_code").eq("id", tmpFam).maybeSingle();
+      check("La administradora puede renovar el código: el anterior deja de valer", !tmpErr && !regenErr && !!newCode && newCode !== oldCode?.invite_code && afterCode?.invite_code === newCode, `${oldCode?.invite_code ?? "?"} → ${newCode ?? "?"}`);
+      await tmp.rpc("delete_my_account");
+    } else {
+      console.log("(omitido) no se pudo crear el usuario temporal:", up?.user ? "sin sesión" : "");
+    }
+  }
 
   const failed = results.filter((r) => !r.passed);
   console.log(`\n${results.length - failed.length}/${results.length} comprobaciones superadas.`);

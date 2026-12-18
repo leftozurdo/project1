@@ -38,8 +38,10 @@ export async function updateSession(request: NextRequest) {
 
   if (!user && isProtected) {
     const url = request.nextUrl.clone();
+    // Conservamos ruta y query (p. ej. /bienvenida?codigo=XXXX) para no perder la invitación
+    const destination = `${pathname}${request.nextUrl.search}`;
     url.pathname = "/entrar";
-    url.search = `?next=${encodeURIComponent(pathname)}`;
+    url.search = `?next=${encodeURIComponent(destination)}`;
     return NextResponse.redirect(url);
   }
 

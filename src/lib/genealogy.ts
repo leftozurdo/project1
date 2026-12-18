@@ -1,4 +1,4 @@
-import type { Person, Relationship } from "./types";
+import type { Person, Relationship, RelationshipRole } from "./types";
 
 export interface LaidOutNode {
   id: string;
@@ -320,7 +320,30 @@ export function romanGeneration(n: number) {
   return numerals[n] ?? String(n + 1);
 }
 
-/** Etiqueta de parentesco de `otherId` respecto a `meId`. */
+/** Palabra del rol de una relación de filiación: madre, padre o sin especificar. */
+export function parentRoleWord(role: RelationshipRole | null | undefined, capitalized = false): string {
+  const word = role === "mother" ? "madre" : role === "father" ? "padre" : "madre o padre";
+  return capitalized ? word.charAt(0).toUpperCase() + word.slice(1) : word;
+}
+
+/** Etiqueta corta del rol: «Madre», «Padre» o «Sin especificar». */
+export function parentRoleTag(role: RelationshipRole | null | undefined): string {
+  return role === "mother" ? "Madre" : role === "father" ? "Padre" : "Sin especificar";
+}
+
+/** «hija», «hijo» o «hijo/a» según el género (dato de identidad) de la persona. */
+export function childWord(gender: Person["gender"] | null | undefined): string {
+  return gender === "female" ? "hija" : gender === "male" ? "hijo" : "hijo/a";
+}
+
+/**
+ * Etiqueta de parentesco de `otherId` respecto a `meId`.
+ *
+ * El parentesco directo (madre/padre) se toma del rol guardado en la relación,
+ * nunca del género. El género solo decide la palabra cuando el vínculo no tiene
+ * un rol propio en la relación (hijo/hija, hermano/hermana, abuelo/abuela…); si
+ * no se ha especificado, se usa una forma neutra («hijo/a», «abuelo/a»).
+ */
 export function kinshipLabel(
   meId: string | null | undefined,
   otherId: string,
@@ -336,12 +359,14 @@ export function kinshipLabel(
   const parents = new Map<string, Set<string>>();
   const children = new Map<string, Set<string>>();
   const partners = new Map<string, Set<string>>();
+  const parentRole = new Map<string, RelationshipRole>();
   for (const r of relationships) {
     if (r.kind === "parent") {
       if (!children.has(r.from_person)) children.set(r.from_person, new Set());
       if (!parents.has(r.to_person)) parents.set(r.to_person, new Set());
       children.get(r.from_person)!.add(r.to_person);
       parents.get(r.to_person)!.add(r.from_person);
+      parentRole.set(`${r.from_person}>${r.to_person}`, r.role);
     } else {
       if (!partners.has(r.from_person)) partners.set(r.from_person, new Set());
       if (!partners.has(r.to_person)) partners.set(r.to_person, new Set());
@@ -352,7 +377,7 @@ export function kinshipLabel(
   const g = (s?: Set<string>) => s ?? new Set<string>();
   const f = other.gender === "female";
   const m = other.gender === "male";
-  const pick = (fem: string, masc: string, neutral = masc) => (f ? fem : m ? masc : neutral);
+  const pick = (fem: string, masc: string, neutral: string) => (f ? fem : m ? masc : neutral);
 
   const myParents = g(parents.get(meId));
   const myChildren = g(children.get(meId));
@@ -360,40 +385,42 @@ export function kinshipLabel(
   const mySiblings = new Set<string>();
   for (const p of myParents) for (const c of g(children.get(p))) if (c !== meId) mySiblings.add(c);
 
-  if (myParents.has(otherId)) return pick("Tu madre", "Tu padre");
+  if (myParents.has(otherId)) {
+    const role = parentRole.get(`${otherId}>${meId}`);
+    if (role === "mother") return "Tu madre";
+    if (role === "father") return "Tu padre";
+    return "Tu madre o padre";
+  }
   if (myChildren.has(otherId)) return pick("Tu hija", "Tu hijo", "Tu hijo/a");
   if (mySiblings.has(otherId)) return pick("Tu hermana", "Tu hermano", "Tu hermano/a");
   if (myPartners.has(otherId)) return "Tu pareja";
 
   // Abuelos
-  for (const p of myParents) for (const gp of g(parents.get(p))) if (gp === otherId) return pick("Tu abuela", "Tu abuelo");
+  for (const p of myParents) for (const gp of g(parents.get(p))) if (gp === otherId) return pick("Tu abuela", "Tu abuelo", "Tu abuelo/a");
   // Nietos
-  for (const c of myChildren) for (const gc of g(children.get(c))) if (gc === otherId) return pick("Tu nieta", "Tu nieto");
+  for (const c of myChildren) for (const gc of g(children.get(c))) if (gc === otherId) return pick("Tu nieta", "Tu nieto", "Tu nieto/a");
   // Tíos
-  for (const p of myParents) for (const s of g(children.get(p))) {
-    if (s !== meId && s !== otherId && false) continue;
-  }
   for (const p of myParents) {
     for (const gp of g(parents.get(p))) {
       for (const u of g(children.get(gp))) {
-        if (u !== p && u === otherId) return pick("Tu tía", "Tu tío");
+        if (u !== p && u === otherId) return pick("Tu tía", "Tu tío", "Tu tío/a");
       }
     }
   }
   // Sobrinos
-  for (const s of mySiblings) for (const c of g(children.get(s))) if (c === otherId) return pick("Tu sobrina", "Tu sobrino");
+  for (const s of mySiblings) for (const c of g(children.get(s))) if (c === otherId) return pick("Tu sobrina", "Tu sobrino", "Tu sobrino/a");
   // Primos
   const uncles = new Set<string>();
   for (const p of myParents) for (const gp of g(parents.get(p))) for (const u of g(children.get(gp))) if (u !== p) uncles.add(u);
-  for (const u of uncles) for (const c of g(children.get(u))) if (c === otherId) return pick("Tu prima", "Tu primo");
+  for (const u of uncles) for (const c of g(children.get(u))) if (c === otherId) return pick("Tu prima", "Tu primo", "Tu primo/a");
   // Suegros
-  for (const p of myPartners) for (const sp of g(parents.get(p))) if (sp === otherId) return pick("Tu suegra", "Tu suegro");
+  for (const p of myPartners) for (const sp of g(parents.get(p))) if (sp === otherId) return pick("Tu suegra", "Tu suegro", "Tu suegro/a");
   // Hermanos del cónyuge → cuñados
   for (const p of myPartners) for (const sp of g(parents.get(p))) for (const c of g(children.get(sp))) {
-    if (c !== p && c === otherId) return pick("Tu cuñada", "Tu cuñado");
+    if (c !== p && c === otherId) return pick("Tu cuñada", "Tu cuñado", "Tu cuñado/a");
   }
   // Pareja de un hijo/a
-  for (const c of myChildren) for (const pc of g(partners.get(c))) if (pc === otherId) return pick("Tu nuera", "Tu yerno");
+  for (const c of myChildren) for (const pc of g(partners.get(c))) if (pc === otherId) return pick("Tu nuera", "Tu yerno", "Tu yerno o nuera");
 
   return "Familiar";
 }

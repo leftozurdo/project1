@@ -91,6 +91,7 @@ No ejecutes `npm run seed`. Entra en `/registro`, crea tu cuenta y en `/bienveni
 | `npm run seed` | Carga/recarga la familia de demostración (necesita `SUPABASE_SERVICE_ROLE_KEY` en `.env.local`) |
 | `npm run security:check` | 29 comprobaciones de RLS, privacidad y Storage con la clave anónima y sesiones reales |
 | `npm run e2e` | 42 comprobaciones funcionales de extremo a extremo (Playwright, incluida grabación de voz con micrófono simulado) |
+| `npm run e2e:fixes` | 76 comprobaciones de parentesco (madre/padre/edición/BD) e invitaciones por enlace (crear, WhatsApp, aceptar desde otro usuario, caducar, revocar). Verifica también directamente en Postgres |
 | `npm run e2e:voice` | Prueba aislada de la grabación de voz |
 | `npm run tour` | Recorrido visual por todas las secciones en escritorio; capturas y errores de consola |
 | `npm run tour:mobile` | Igual en viewport móvil 390×844, barra inferior, menú «Más» y ficha del árbol |
@@ -122,8 +123,36 @@ Las pruebas `e2e` y `tour*` necesitan el servidor en marcha (`npm run dev` o `np
 | Mi perfil | `/app/perfil` | Edición de la propia ficha (foto, nombre, apodo, fechas, ciudad, biografía, teléfono, enlaces). Si la cuenta no tiene ficha, permite reclamar una existente o crearla |
 | Configuración y privacidad | `/app/privacidad` | Participación, qué se muestra, audiencias por defecto, mensajes, edición del perfil, contraseña, exportación JSON, solicitudes de eliminación, eliminación de cuenta y panel de solicitudes para administradores |
 
-Rutas públicas: `/` (landing), `/entrar`, `/registro`, `/recuperar`, `/restablecer`, `/privacidad` (política de privacidad), `/creditos` (créditos de las imágenes de ejemplo).
+Rutas públicas: `/` (landing), `/entrar`, `/registro`, `/recuperar`, `/restablecer`, `/invitacion/[token]` (bienvenida a una invitación familiar), `/privacidad` (política de privacidad), `/creditos` (créditos de las imágenes de ejemplo).
 Rutas de onboarding: `/bienvenida` (crear familia, unirse con código, reclamar ficha y elegir grado de participación).
+
+### Parentesco en el árbol
+
+Cada vínculo guarda su propio **rol explícito**, independiente del género de la persona:
+
+- Relaciones de filiación (`kind = 'parent'`, de madre/padre a hijo/a): `role` es `mother`, `father` o `parent` (sin especificar).
+- Relaciones de pareja (`kind = 'partner'`): `role = 'partner'`.
+- El género (`people.gender`) es un dato de identidad y solo decide palabras como «abuela/abuelo», «hija/hijo»; si no está especificado se usan formas neutras («hijo/a», «abuelo/a»).
+
+Se puede crear un familiar como **madre**, **padre**, **hijo/a** o **pareja** desde el diálogo «Añadir un familiar» (al añadir un hijo/a se elige además qué es la otra persona: madre, padre o sin especificar). El parentesco de cualquier vínculo existente se corrige en **«Editar relaciones»** (desde la ficha en el árbol o desde la ficha completa de la persona) sin borrar ni recrear a nadie; el cambio actualiza solo esa relación y se refleja al instante en el árbol, el directorio y las fichas. Pueden corregirlo quien creó la relación, la persona implicada y los administradores de la familia.
+
+Al editar una ficha, el formulario carga la fila completa de `people` (aunque la vista `people_visible` enmascare datos de fichas con privacidad mínima) para no mostrar valores vacíos ni sobrescribirlos al guardar.
+
+### Invitaciones por enlace
+
+Desde **Mi familia** (solo administradores) se genera un **enlace único** `https://tu-dominio/invitacion/<token>` (token aleatorio de 64 caracteres hexadecimales):
+
+- **Caducidad** configurable (1, 7, 14 o 30 días; por defecto 14).
+- **Compartir por WhatsApp** (`wa.me` con el enlace y el nombre de la familia), **compartir** con el menú del sistema y **copiar enlace**.
+- **Revocar** en cualquier momento; el enlace deja de funcionar al instante.
+- **Sin duplicados**: pedir otro enlace abierto devuelve el mismo mientras siga activo; solo puede haber un enlace abierto activo por familia y uno por correo.
+- Invitaciones opcionales **asociadas a un correo**: solo esa cuenta puede aceptarlas.
+- Página de bienvenida propia (`/invitacion/[token]`) que muestra la familia y quién invita (solo si el enlace está vigente), y ofrece **crear cuenta** o **iniciar sesión** conservando el destino.
+- Al aceptar, el usuario queda **unido a la familia correcta** y continúa eligiendo si ya tenía ficha en el árbol o crea la suya, y su grado de participación.
+- Un enlace usado no se puede reutilizar; caducado, revocado o inexistente muestran un mensaje claro sin revelar datos de la familia.
+- El **código manual** de 8 caracteres se mantiene como alternativa (para dictarlo por teléfono) y ahora se puede **renovar** desde la interfaz, invalidando el anterior.
+
+La validación vive en el servidor: `get_invite_preview(token)` (llamable sin sesión y solo devuelve nombre de familia, quién invita, rol, caducidad y estado), `create_family_invite(...)` y `accept_family_invite(token)` (security definer, con comprobación de caducidad, revocación, uso previo y correo asociado). La tabla `family_invites` sigue siendo ilegible para anónimos y miembros no administradores.
 
 ### Privacidad y participación voluntaria
 
@@ -147,6 +176,7 @@ RAICES/
 │   │   ├── (auth)/               # Entrar, registro, recuperar, restablecer + server actions
 │   │   ├── auth/callback/        # Intercambio de código de Supabase Auth (email)
 │   │   ├── bienvenida/           # Onboarding (crear/unirse familia, reclamar ficha, participación)
+│   │   ├── invitacion/[token]/   # Bienvenida y aceptación de una invitación por enlace
 │   │   ├── app/                  # Zona privada (shell + secciones)
 │   │   ├── privacidad/           # Política de privacidad pública
 │   │   └── creditos/             # Créditos de imágenes de ejemplo
@@ -169,7 +199,8 @@ RAICES/
 │       ├── 0002_rls.sql          # Row Level Security en todas las tablas
 │       ├── 0003_functions_storage_realtime.sql  # RPCs, bucket privado, Realtime, salvaguardas
 │       ├── 0004_album_people.sql # Personas relacionadas con cada recuerdo
-│       └── 0005_storage_audience.sql # Storage sometido a la audiencia de cada recurso
+│       ├── 0005_storage_audience.sql # Storage sometido a la audiencia de cada recurso
+│       └── 0006_relationship_roles_and_invites.sql # Roles de parentesco e invitaciones por enlace
 ├── scripts/                      # seed, comprobaciones de seguridad, e2e y recorridos visuales
 ├── seed-assets/                  # Imágenes, audios (voz sintetizada) y créditos de la demo
 └── public/images/                # Imágenes de la landing
@@ -177,7 +208,7 @@ RAICES/
 
 **Tablas principales:** `profiles`, `families`, `family_members`, `family_invites`, `people`, `relationships`, `audience_members`, `posts`, `post_media`, `comments`, `reactions`, `album_items`, `album_people`, `recordings`, `recording_photos`, `conversations`, `conversation_participants`, `messages`, `notifications`, `privacy_requests`.
 
-**RPCs (security definer):** `create_family`, `join_family`, `claim_person`, `start_direct_conversation`, `create_group_conversation`, `mark_conversation_read`, `delete_my_account`.
+**RPCs (security definer):** `create_family`, `join_family`, `claim_person`, `start_direct_conversation`, `create_group_conversation`, `mark_conversation_read`, `delete_my_account`, `get_invite_preview`, `create_family_invite`, `accept_family_invite`, `regenerate_family_code`.
 
 **Almacenamiento:** bucket privado `raices` (100 MB, tipos MIME permitidos: imágenes, vídeos, audios y PDF). Rutas `{family_id}/{categoria}/{uuid}.{ext}`; las URLs se sirven firmadas y caducan en 1 hora.
 
@@ -219,13 +250,14 @@ La última revisión completa (sobre build de producción) arrojó:
 
 - `npm run typecheck`: sin errores.
 - `npm run build`: correcto, 22 páginas generadas.
-- `npm run security:check`: **29/29** comprobaciones superadas.
+- `npm run security:check`: **55/55** comprobaciones superadas (incluye invitaciones: tokens, preview anónima mínima, caducidad, revocación, correo asociado, no duplicados, roles de administrador; y parentesco: solo quien puede editar).
 - `npm run e2e`: **42/42** comprobaciones superadas (registro y familia nueva, muro con reacciones y comentarios, árbol con alta y relaciones, grabación de voz completa con subida a Storage y descarga, álbum con foto y recuerdo escrito, mensajes directos y grupales, unirse con código, privacidad en acción, recuperación de contraseña).
+- `npm run e2e:fixes`: **76/76** comprobaciones superadas (madre/padre con género sin especificar, edición de ficha y de parentesco sin efectos colaterales, persistencia tras recargar, BD verificada; invitación creada, WhatsApp, portapapeles, sin duplicados, abierta en móvil por un segundo usuario, registro e inicio de sesión, aceptación, caducidad, revocación, correo asociado).
 - `npm run tour` y `npm run tour:mobile`: todas las secciones responden `200`, sin errores de consola ni desbordamiento horizontal en 1440 px y 390 px.
 
 ### Limitaciones conocidas (honestas)
 
-- La interfaz trabaja con **una familia activa por cuenta** (el esquema admite varias pertenencias).
+- La interfaz trabaja con **una familia activa por cuenta** (el esquema admite varias pertenencias). Si una cuenta con familia activa acepta una invitación a otra familia, se une a ella pero su espacio activo sigue siendo el primero (se le indica en pantalla).
 - En el árbol, una persona con dos parejas simultáneas se agrupa visualmente solo con la primera; el resto de relaciones se conservan y se ven en su ficha y en el editor de relaciones.
 - Las notificaciones son **in-app** (campana con tiempo real); no se envían push ni correos desde la aplicación. La única fuente de correo es Supabase Auth (confirmación, recuperación).
 - Las invitaciones por correo no se envían automáticamente: se genera un código de un solo uso y se comparte por WhatsApp, correo o enlace.
