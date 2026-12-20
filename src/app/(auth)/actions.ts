@@ -3,15 +3,11 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/safe-next";
 
 export interface AuthState {
   error?: string;
   message?: string;
-}
-
-function safeNext(next: FormDataEntryValue | null | undefined, fallback = "/app") {
-  const value = typeof next === "string" ? next : "";
-  return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
 }
 
 export async function signInAction(_prev: AuthState, formData: FormData): Promise<AuthState> {

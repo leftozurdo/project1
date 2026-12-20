@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/safe-next";
 
 type EmailOtpType = "email" | "signup" | "recovery" | "invite" | "magiclink" | "email_change";
-
-function safeNext(raw: string | null, fallback = "/app") {
-  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : fallback;
-}
 
 /**
  * Origen canónico para las redirecciones. `request.url` puede venir con la IP
