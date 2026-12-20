@@ -12,10 +12,7 @@ export async function loadConversations(supabase: SupabaseServer, ctx: FamilyCon
   if (convs.length === 0) return [];
 
   const ids = convs.map((c) => c.id);
-  const [{ data: partsData }, { data: msgsData }] = await Promise.all([
-    supabase.from("conversation_participants").select("*").in("conversation_id", ids),
-    supabase.from("messages").select("*").in("conversation_id", ids).order("created_at", { ascending: false }).limit(400),
-  ]);
+  const { data: partsData } = await supabase.from("conversation_participants").select("*").in("conversation_id", ids);
 
   const personByUser = new Map(ctx.people.filter((p) => p.user_id).map((p) => [p.user_id as string, p]));
   const profileByUser = new Map(ctx.members.map((m) => [m.user_id, m.profile]));
@@ -28,18 +25,40 @@ export async function loadConversations(supabase: SupabaseServer, ctx: FamilyCon
     return { name: profile?.display_name?.trim() || "Familiar", avatar_url: null };
   };
 
-  const participants = (partsData ?? []) as { conversation_id: string; user_id: string; last_read_at: string; joined_at: string }[];
-  const messages = (msgsData ?? []) as Message[];
+  const participants = (partsData ?? []) as { conversation_id: string; user_id: string; last_read_at: string | null; joined_at: string }[];
+
+  const lastMessageByConv = new Map<string, Message | null>();
+  const unreadByConv = new Map<string, number>();
+  await Promise.all(
+    convs.map(async (c) => {
+      const mine = participants.find((p) => p.conversation_id === c.id && p.user_id === ctx.user.id);
+      const lastQuery = supabase
+        .from("messages")
+        .select("*")
+        .eq("conversation_id", c.id)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      const unreadBase = supabase
+        .from("messages")
+        .select("id", { count: "exact", head: true })
+        .eq("conversation_id", c.id)
+        .neq("sender_id", ctx.user.id);
+      // Sin last_read_at (null) todos los mensajes de otras personas cuentan como no leídos.
+      const unreadQuery = mine?.last_read_at ? unreadBase.gt("created_at", mine.last_read_at) : unreadBase;
+      const [{ data: lastData }, { count }] = await Promise.all([
+        lastQuery,
+        mine ? unreadQuery : Promise.resolve({ count: 0 }),
+      ]);
+      lastMessageByConv.set(c.id, ((lastData ?? []) as Message[])[0] ?? null);
+      unreadByConv.set(c.id, count ?? 0);
+    }),
+  );
 
   const out: Conversation[] = convs.map((c) => {
     const parts = participants.filter((p) => p.conversation_id === c.id);
     const enriched = parts.map((p) => ({ user_id: p.user_id, last_read_at: p.last_read_at, ...nameOf(p.user_id) }));
-    const mine = parts.find((p) => p.user_id === ctx.user.id);
-    const convMessages = messages.filter((m) => m.conversation_id === c.id);
-    const last = convMessages[0] ?? null;
-    const unread = mine
-      ? convMessages.filter((m) => m.sender_id !== ctx.user.id && m.created_at > mine.last_read_at).length
-      : 0;
+    const last = lastMessageByConv.get(c.id) ?? null;
+    const unread = unreadByConv.get(c.id) ?? 0;
     let display_title = c.title ?? "Conversación";
     let display_avatar_url: string | null = null;
     if (c.kind === "direct") {
@@ -82,10 +101,11 @@ export async function loadMessages(
     .from("messages")
     .select("*")
     .eq("conversation_id", conversationId)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(300);
 
-  const rows = (data ?? []) as Message[];
+  // Los últimos 300 mensajes, devueltos en orden cronológico ascendente para la UI.
+  const rows = ((data ?? []) as Message[]).slice().reverse();
   const signed = await signPaths(
     supabase,
     rows.map((m) => m.attachment_path),

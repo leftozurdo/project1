@@ -220,7 +220,7 @@ export interface Conversation {
   title: string | null;
   created_by: string | null;
   created_at: string;
-  participants?: { user_id: string; name: string; avatar_url: string | null; last_read_at: string }[];
+  participants?: { user_id: string; name: string; avatar_url: string | null; last_read_at: string | null }[];
   last_message?: Message | null;
   unread_count?: number;
   display_title?: string;
